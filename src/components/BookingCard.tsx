@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Badge, Card, P, Row } from './ui';
+import { Badge, Card, Divider, Row, Txt } from './ui';
 import { useT } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
 import type { Booking, BookingStatus } from '@/lib/types';
@@ -18,27 +18,33 @@ export function BookingCard({
   const label =
     booking.status === 'cancelled' && booking.cancelledBy === 'salon' ? T.t('cancelledBySalon') : T.status(booking.status);
   return (
-    <Card>
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>{title}</Text>
-          {subtitle ? <P muted>{subtitle}</P> : null}
+    <Card style={{ gap: 12 }}>
+      <Row style={{ alignItems: 'flex-start', gap: 12 }}>
+        <View style={{ width: 58, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.primarySoft, alignItems: 'center' }}>
+          <Txt weight="black" size={22} color={colors.primary} style={{ lineHeight: 26 }}>{T.dayNum(booking.date)}</Txt>
+          <Txt weight="medium" size={12} color={colors.primary} style={{ lineHeight: 16 }}>{T.month(booking.date)}</Txt>
         </View>
-        <Badge label={label} tone={tone[booking.status]} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt weight="bold" size={16}>{title}</Txt>
+          {subtitle ? <Txt size={13} color={colors.muted}>{subtitle}</Txt> : null}
+          <Row style={{ gap: 6, marginTop: 2 }}>
+            <Ionicons name="time-outline" size={15} color={colors.primary} />
+            <Txt weight="medium" size={14} color={colors.primary}>{`${T.dayName(new Date(booking.date + 'T00:00').getDay())} · ${T.time(booking.start)}`}</Txt>
+          </Row>
+          <View style={{ marginTop: 6 }}>
+            <Badge label={label} tone={tone[booking.status]} />
+          </View>
+        </View>
       </Row>
-      <Row>
-        <Ionicons name="calendar-outline" size={16} color={colors.muted} />
-        <P>{`${T.date(booking.date)} · ${T.time(booking.start)}`}</P>
+      <Divider />
+      <Row style={{ alignItems: 'flex-start' }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt size={14}>{booking.items.map((i) => i.name).join(' + ')}</Txt>
+          <Txt size={13} color={colors.muted}>{`${booking.staffName} · ${T.t('minutes', { n: booking.duration })}`}</Txt>
+        </View>
+        <Txt weight="black" size={16} color={colors.primary}>{T.money(booking.total, currency)}</Txt>
       </Row>
-      <Row>
-        <Ionicons name="cut-outline" size={16} color={colors.muted} />
-        <P style={{ flex: 1 }}>{booking.items.map((i) => i.name).join(' + ')}</P>
-      </Row>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <P muted>{`${booking.staffName} · ${T.t('minutes', { n: booking.duration })}`}</P>
-        <Text style={{ fontWeight: '800', color: colors.primary }}>{T.money(booking.total, currency)}</Text>
-      </Row>
-      {children ? <Row style={{ flexWrap: 'wrap', marginTop: 4 }}>{children}</Row> : null}
+      {children ? <Row style={{ flexWrap: 'wrap' }}>{children}</Row> : null}
     </Card>
   );
 }

@@ -1,9 +1,9 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Stack, router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Banner, Btn, Loading, Screen } from '@/components/ui';
+import { Banner, Btn, Loading, Screen, Txt } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import { findSalonByCode } from '@/lib/store';
 
@@ -47,7 +47,7 @@ export default function Scan() {
       />
       <View style={styles.overlay}>
         <View style={styles.frame} />
-        <Text style={styles.caption}>{notFound ? t('salonNotFound') : t('scanTitle')}</Text>
+        <Txt weight="bold" size={16} color="#fff" center style={{ paddingHorizontal: 24 }}>{notFound ? t('salonNotFound') : t('scanTitle')}</Txt>
       </View>
     </View>
   );
@@ -56,5 +56,4 @@ export default function Scan() {
 const styles = StyleSheet.create({
   overlay: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center', gap: 24 },
   frame: { width: 240, height: 240, borderRadius: 24, borderWidth: 3, borderColor: '#fff' },
-  caption: { color: '#fff', fontSize: 16, fontWeight: '700', textAlign: 'center', paddingHorizontal: 24 },
 });

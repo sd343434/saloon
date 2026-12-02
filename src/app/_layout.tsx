@@ -1,14 +1,16 @@
+import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold, useFonts } from '@expo-google-fonts/tajawal';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import { Loading } from '@/components/ui';
+import { BackBtn, Loading } from '@/components/ui';
 import { applyDirection } from '@/lib/i18n';
 import { hydrate, useApp } from '@/lib/store';
-import { colors } from '@/lib/theme';
+import { colors, fonts } from '@/lib/theme';
 
 export default function RootLayout() {
   const { ready, lang } = useApp();
+  const [fontsLoaded] = useFonts({ Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold, Tajawal_800ExtraBold });
 
   useEffect(() => {
     hydrate();
@@ -18,21 +20,24 @@ export default function RootLayout() {
     if (ready) applyDirection(lang);
   }, [ready, lang]);
 
-  if (!ready) return <Loading />;
+  if (!ready || !fontsLoaded) return <Loading />;
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.primary },
-          headerTintColor: '#fff',
-          headerTitleStyle: { fontWeight: '700' },
+          headerStyle: { backgroundColor: colors.bg },
+          headerShadowVisible: false,
+          headerTintColor: colors.text,
+          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 18 },
           headerTitleAlign: 'center',
-          headerBackButtonDisplayMode: 'minimal',
+          headerBackVisible: false,
+          headerLeft: () => <BackBtn />,
           contentStyle: { backgroundColor: colors.bg },
         }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="s/[code]/index" options={{ headerShown: false }} />
         <Stack.Screen name="owner/(tabs)" options={{ headerShown: false }} />
       </Stack>
     </>

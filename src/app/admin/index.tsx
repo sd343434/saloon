@@ -1,9 +1,9 @@
 import { Redirect, Stack, router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { CurrencyPicker, EXPIRY_WARNING_DAYS, SubscriptionBadge } from '@/components/salon';
-import { Badge, Btn, Card, Field, H, P, Row, Screen, confirmAction } from '@/components/ui';
+import { Avatar, Btn, Card, Field, H, IconTile, Row, Screen, Txt, confirmAction, type IconName } from '@/components/ui';
 import { isSalonActive } from '@/lib/booking';
 import { daysBetween, todayStr } from '@/lib/dates';
 import { useT } from '@/lib/i18n';
@@ -22,11 +22,11 @@ export default function Admin() {
   const today = todayStr();
   const active = app.salons.filter((s) => isSalonActive(s, today));
   const expiring = active.filter((s) => daysBetween(today, s.paidUntil) <= EXPIRY_WARNING_DAYS);
-  const stats: [string, number][] = [
-    [t('statSalons'), app.salons.length],
-    [t('statActive'), active.length],
-    [t('statExpiring'), expiring.length],
-    [t('statBookings'), app.bookings.length],
+  const stats: { label: string; n: number; icon: IconName; bg: string; fg: string }[] = [
+    { label: t('statSalons'), n: app.salons.length, icon: 'storefront', bg: colors.primarySoft, fg: colors.primary },
+    { label: t('statActive'), n: active.length, icon: 'checkmark-circle', bg: colors.successSoft, fg: colors.success },
+    { label: t('statExpiring'), n: expiring.length, icon: 'hourglass', bg: colors.warningSoft, fg: colors.warning },
+    { label: t('statBookings'), n: app.bookings.length, icon: 'calendar', bg: colors.infoSoft, fg: colors.info },
   ];
 
   const saveSettings = () => {
@@ -43,11 +43,16 @@ export default function Admin() {
     <Screen footer={<Btn title={t('addSalon')} icon="add" onPress={() => router.push('/admin/salon')} />}>
       <Stack.Screen options={{ title: t('adminTitle') }} />
 
-      <Row style={{ gap: 8 }}>
-        {stats.map(([label, n]) => (
-          <Card key={label} style={{ flex: 1, alignItems: 'center', paddingHorizontal: 4, gap: 2 }}>
-            <Text style={{ fontSize: 22, fontWeight: '800', color: colors.primary }}>{n}</Text>
-            <Text style={{ fontSize: 11, color: colors.muted, textAlign: 'center' }}>{label}</Text>
+      <Row style={{ flexWrap: 'wrap', gap: 12 }}>
+        {stats.map((s) => (
+          <Card key={s.label} style={{ width: '47%', flexGrow: 1 }}>
+            <Row style={{ gap: 12 }}>
+              <IconTile icon={s.icon} bg={s.bg} fg={s.fg} />
+              <View>
+                <Txt weight="black" size={24} style={{ lineHeight: 30 }}>{s.n}</Txt>
+                <Txt size={12} color={colors.muted}>{s.label}</Txt>
+              </View>
+            </Row>
           </Card>
         ))}
       </Row>
@@ -55,14 +60,15 @@ export default function Admin() {
       <H>{t('salons')}</H>
       {app.salons.map((s) => (
         <Card key={s.id} onPress={() => router.push({ pathname: '/admin/salon', params: { id: s.id } })}>
-          <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{s.name}</Text>
-              <P muted>{`${s.code} · ${t('paidUntil', { date: T.dateFull(s.paidUntil) })}`}</P>
-            </View>
-            <View style={{ gap: 6, alignItems: 'flex-end' }}>
-              <SubscriptionBadge salon={s} />
-              <Badge label={t(s.type)} tone={s.type === 'men' ? 'info' : 'warning'} />
+          <Row style={{ alignItems: 'flex-start', gap: 12 }}>
+            <Avatar name={s.name} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt weight="bold" size={16}>{s.name}</Txt>
+              <Txt size={13} color={colors.muted}>{`${s.code} · ${t(s.type)}`}</Txt>
+              <Txt size={13} color={colors.muted}>{t('paidUntil', { date: T.dateFull(s.paidUntil) })}</Txt>
+              <View style={{ marginTop: 6 }}>
+                <SubscriptionBadge salon={s} />
+              </View>
             </View>
           </Row>
         </Card>

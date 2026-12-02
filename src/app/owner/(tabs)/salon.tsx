@@ -1,14 +1,14 @@
 import * as Clipboard from 'expo-clipboard';
-import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Share, Switch, Text, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { CurrencyPicker, SubscriptionBadge } from '@/components/salon';
-import { Btn, Card, Chip, Field, H, P, Row, Screen } from '@/components/ui';
+import { Btn, Card, Chip, Field, H, P, Row, Screen, Txt } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import { useOwnerSalon } from '@/lib/owner';
+import { salonLink, shareSalon } from '@/lib/share';
 import { logout, updateSalon } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import type { DayHours, SalonType } from '@/lib/types';
@@ -27,7 +27,7 @@ export default function OwnerSalon() {
   const [note, setNote] = useState<'saved' | 'copied' | null>(null);
   if (!salon) return null;
 
-  const link = Linking.createURL(`/s/${salon.code}`);
+  const link = salonLink(salon);
   const flash = (n: 'saved' | 'copied') => {
     setNote(n);
     setTimeout(() => setNote(null), 2000);
@@ -51,11 +51,13 @@ export default function OwnerSalon() {
   return (
     <Screen>
       <Card style={{ alignItems: 'center', gap: 12 }}>
-        <H>{t('shareTitle')}</H>
-        <View style={{ padding: 12, backgroundColor: '#fff', borderRadius: 12 }}>
-          <QRCode value={link} size={180} color={colors.text} />
+        <H style={{ marginTop: 0 }}>{t('shareTitle')}</H>
+        <View style={{ padding: 14, backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: colors.border }}>
+          <QRCode value={link} size={170} color={colors.primaryDark} />
         </View>
-        <Text style={{ fontSize: 24, fontWeight: '800', letterSpacing: 3, color: colors.primary }}>{salon.code}</Text>
+        <View style={{ backgroundColor: colors.primarySoft, paddingHorizontal: 22, paddingVertical: 6, borderRadius: 14 }}>
+          <Txt weight="black" size={24} color={colors.primary} style={{ letterSpacing: 4 }}>{salon.code}</Txt>
+        </View>
         <P muted style={{ textAlign: 'center' }}>{t('shareHint')}</P>
         <P muted style={{ textAlign: 'center', fontSize: 12, writingDirection: 'ltr' }}>{link}</P>
         <Row style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -70,7 +72,7 @@ export default function OwnerSalon() {
             }}
           />
           {Platform.OS === 'web' ? null : (
-            <Btn small variant="outline" icon="share-outline" title={t('share')} onPress={() => Share.share({ message: `${salon.name}\n${link}` })} />
+            <Btn small variant="outline" icon="share-outline" title={t('share')} onPress={() => shareSalon(salon)} />
           )}
           <Btn small variant="ghost" icon="eye-outline" title={t('preview')} onPress={() => router.push(`/s/${salon.code}`)} />
         </Row>
@@ -78,7 +80,7 @@ export default function OwnerSalon() {
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <H>{t('subscription')}</H>
+          <H style={{ marginTop: 0 }}>{t('subscription')}</H>
           <SubscriptionBadge salon={salon} />
         </Row>
         <P muted>{t('paidUntil', { date: T.dateFull(salon.paidUntil) })}</P>
@@ -93,7 +95,7 @@ export default function OwnerSalon() {
       <Btn title={note === 'saved' ? t('saved') : t('save')} icon={note === 'saved' ? 'checkmark' : undefined} onPress={saveInfo} />
 
       <View style={{ gap: 8 }}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>{t('salonType')}</Text>
+        <Txt weight="medium" size={13} color={colors.muted}>{t('salonType')}</Txt>
         <Row>
           {(['men', 'women'] as SalonType[]).map((ty) => (
             <Chip key={ty} label={t(ty)} selected={salon.type === ty} onPress={() => updateSalon(salon.id, { type: ty })} />
@@ -106,7 +108,7 @@ export default function OwnerSalon() {
       {salon.hours.map((h, i) => (
         <Card key={i}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{T.dayName(i)}</Text>
+            <Txt weight="bold" size={16}>{T.dayName(i)}</Txt>
             <Row>
               {h.open ? null : <P muted>{t('closed')}</P>}
               <Switch value={h.open} onValueChange={(open) => setDay(i, { open })} trackColor={{ true: colors.primary }} />
@@ -149,7 +151,7 @@ function TimeStepper({ label, text, onMinus, onPlus }: { label: string; text: st
     <Row style={{ gap: 6 }}>
       <P muted>{label}</P>
       <Btn small variant="outline" title="−" onPress={onMinus} />
-      <Text style={{ minWidth: 76, textAlign: 'center', fontWeight: '700', color: colors.text }}>{text}</Text>
+      <Txt weight="bold" center style={{ minWidth: 76 }}>{text}</Txt>
       <Btn small variant="outline" title="+" onPress={onPlus} />
     </Row>
   );

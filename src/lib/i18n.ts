@@ -156,6 +156,26 @@ const ar = {
   allowCamera: 'السماح بالكاميرا',
   notFoundTitle: 'الصفحة غير موجودة',
   home: 'الرئيسية',
+  hello: 'أهلاً بك',
+  codePlaceholder: 'أدخل رمز الصالون',
+  nextBooking: 'موعدك القادم',
+  noUpcomingTitle: 'احجز موعدك القادم',
+  noUpcomingText: 'افتح صالونك بالرمز أو امسح QR واختر الوقت المناسب.',
+  noSalonsYet: 'الصالونات التي تفتحها ستظهر هنا.',
+  openNow: 'مفتوح الآن',
+  closedNow: 'مغلق الآن',
+  about: 'عن الصالون',
+  call: 'اتصال',
+  whatsapp: 'واتساب',
+  directions: 'الموقع',
+  morning: 'صباحاً',
+  afternoon: 'بعد الظهر',
+  evening: 'مساءً',
+  todayCount: 'حجوزات اليوم',
+  pendingShort: 'بانتظارك',
+  revenueToday: 'دخل اليوم',
+  selectedCount: '{n} خدمة مختارة',
+  viewAll: 'عرض الكل',
 };
 
 const en: typeof ar = {
@@ -307,6 +327,26 @@ const en: typeof ar = {
   allowCamera: 'Allow camera',
   notFoundTitle: 'Page not found',
   home: 'Home',
+  hello: 'Welcome',
+  codePlaceholder: 'Enter salon code',
+  nextBooking: 'Your next appointment',
+  noUpcomingTitle: 'Book your next appointment',
+  noUpcomingText: 'Open your salon with its code or QR and pick a time that suits you.',
+  noSalonsYet: 'Salons you open will appear here.',
+  openNow: 'Open now',
+  closedNow: 'Closed now',
+  about: 'About',
+  call: 'Call',
+  whatsapp: 'WhatsApp',
+  directions: 'Location',
+  morning: 'Morning',
+  afternoon: 'Afternoon',
+  evening: 'Evening',
+  todayCount: "Today's bookings",
+  pendingShort: 'Awaiting you',
+  revenueToday: "Today's revenue",
+  selectedCount: '{n} selected',
+  viewAll: 'View all',
 };
 
 export type TKey = keyof typeof ar;
@@ -343,6 +383,8 @@ export function useT() {
         const d = parseDate(s);
         return `${DAYS[lang][d.getDay()]} ${d.getDate()} ${MONTHS[lang][d.getMonth()]}`;
       },
+      dayNum: (s: string) => parseDate(s).getDate(),
+      month: (s: string) => MONTHS[lang][parseDate(s).getMonth()],
       dateFull: (s: string) => {
         const d = parseDate(s);
         return `${d.getDate()} ${MONTHS[lang][d.getMonth()]} ${d.getFullYear()}`;

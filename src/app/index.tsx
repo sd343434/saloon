@@ -1,100 +1,119 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { Badge, Btn, Card, Field, H, P, Row, Screen } from '@/components/ui';
+import { SalonCard } from '@/components/salon';
+import { Btn, Card, Cover, GlassBtn, H, IconTile, Row, Screen, Txt } from '@/components/ui';
+import { hoursUntil } from '@/lib/booking';
 import { useT } from '@/lib/i18n';
 import { findSalonByCode, setLang, useApp } from '@/lib/store';
-import { colors } from '@/lib/theme';
+import { colors, fonts, gradients } from '@/lib/theme';
 
 export default function Home() {
   const app = useApp();
-  const { t, lang, rtl } = useT();
-  const insets = useSafeAreaInsets();
+  const T = useT();
+  const { t, lang, rtl } = T;
   const [code, setCode] = useState('');
   const [error, setError] = useState(false);
 
   const open = () => {
+    if (!code.trim()) return;
     const salon = findSalonByCode(code);
     if (!salon) return setError(true);
     setCode('');
     router.push(`/s/${salon.code}`);
   };
 
-  const recent = app.recentCodes
-    .map((c) => app.salons.find((s) => s.code === c))
-    .filter((s) => !!s);
-  const upcoming = app.bookings.filter(
-    (b) => b.customerId === app.profile.id && (b.status === 'pending' || b.status === 'confirmed'),
-  ).length;
+  const recent = app.recentCodes.map((c) => app.salons.find((s) => s.code === c)).filter((s) => !!s);
+  const next = app.bookings
+    .filter((b) => b.customerId === app.profile.id && (b.status === 'pending' || b.status === 'confirmed') && hoursUntil(b) > 0)
+    .sort((a, b) => hoursUntil(a) - hoursUntil(b))[0];
+  const nextSalon = next ? app.salons.find((s) => s.id === next.salonId) : undefined;
   const dashboard = app.session.role === 'admin' ? '/admin' : app.session.role === 'owner' ? '/owner' : null;
+  const chevron = rtl ? 'chevron-back' : 'chevron-forward';
 
   return (
-    <Screen>
-      <View style={[styles.hero, { paddingTop: insets.top + 20 }]}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-          style={styles.lang}>
-          <Ionicons name="globe-outline" size={16} color="#fff" />
-          <Text style={{ color: '#fff', fontWeight: '700' }}>{t('language')}</Text>
-        </Pressable>
-        <View style={styles.logo}>
-          <Ionicons name="cut" size={30} color={colors.primary} />
+    <Screen bleed>
+      <Cover gradient={gradients.brand} style={{ gap: 18, paddingBottom: 30 }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Row style={{ gap: 10 }}>
+            <View style={styles.logo}>
+              <Ionicons name="cut" size={20} color={colors.primary} />
+            </View>
+            <Txt weight="black" size={22} color="#fff">{t('appName')}</Txt>
+          </Row>
+          <GlassBtn icon="globe-outline" label={t('language')} onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')} />
+        </Row>
+        <View style={{ gap: 2 }}>
+          <Txt size={14} color="rgba(255,255,255,0.75)">{app.profile.name ? `${t('hello')}، ${app.profile.name}` : t('hello')}</Txt>
+          <Txt weight="bold" size={20} color="#fff">{t('tagline')}</Txt>
         </View>
-        <Text style={styles.title}>{t('appName')}</Text>
-        <Text style={styles.tagline}>{t('tagline')}</Text>
-      </View>
+        <Row style={{ gap: 10 }}>
+          <View style={styles.search}>
+            <Ionicons name="search" size={19} color={colors.muted} />
+            <TextInput
+              value={code}
+              onChangeText={(v) => {
+                setCode(v);
+                setError(false);
+              }}
+              placeholder={t('codePlaceholder')}
+              accessibilityLabel={t('enterCode')}
+              placeholderTextColor="#A9B5B1"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              onSubmitEditing={open}
+              returnKeyType="go"
+              style={styles.searchInput}
+            />
+            {code.trim() ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t('openSalon')} onPress={open} style={styles.go}>
+                <Ionicons name={rtl ? 'arrow-back' : 'arrow-forward'} size={18} color="#fff" />
+              </Pressable>
+            ) : null}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('scanQr')} onPress={() => router.push('/scan')} style={styles.qr}>
+            <Ionicons name="qr-code-outline" size={22} color={colors.primary} />
+          </Pressable>
+        </Row>
+        {error ? <Txt weight="medium" size={13} color="#FFD9A0">{t('salonNotFound')}</Txt> : null}
+      </Cover>
 
       {dashboard ? <Btn title={t('goToDashboard')} icon="grid-outline" onPress={() => router.push(dashboard)} /> : null}
 
-      <Card>
-        <Field
-          label={t('enterCode')}
-          hint={error ? undefined : t('enterCodeHint')}
-          value={code}
-          onChangeText={(v) => {
-            setCode(v);
-            setError(false);
-          }}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          placeholder="MEN101"
-          onSubmitEditing={open}
-          returnKeyType="go"
-        />
-        {error ? <P style={{ color: colors.danger }}>{t('salonNotFound')}</P> : null}
-        <Btn title={t('openSalon')} onPress={open} disabled={!code.trim()} />
-        <Btn title={t('scanQr')} icon="qr-code-outline" variant="outline" onPress={() => router.push('/scan')} />
-      </Card>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/bookings')} style={styles.promo}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Txt weight="medium" size={13} color={colors.accent}>{next ? t('nextBooking') : t('myBookings')}</Txt>
+          <Txt weight="black" size={18} color="#fff">
+            {next ? `${T.date(next.date)} · ${T.time(next.start)}` : t('noUpcomingTitle')}
+          </Txt>
+          <Txt size={13} color="rgba(255,255,255,0.75)">{next ? nextSalon?.name ?? '' : t('noUpcomingText')}</Txt>
+        </View>
+        <View style={styles.promoIcon}>
+          <Ionicons name="calendar" size={26} color={colors.primary} />
+        </View>
+      </Pressable>
 
-      <Card onPress={() => router.push('/bookings')}>
-        <Row>
-          <Ionicons name="calendar" size={22} color={colors.primary} />
-          <H style={{ flex: 1 }}>{t('myBookings')}</H>
-          {upcoming ? <Badge label={String(upcoming)} tone="info" /> : null}
-          <Ionicons name={rtl ? 'chevron-back' : 'chevron-forward'} size={20} color={colors.muted} />
-        </Row>
-      </Card>
-
+      <Row style={{ justifyContent: 'space-between' }}>
+        <H>{t('recentSalons')}</H>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/bookings')} style={{ minHeight: 40, justifyContent: 'center' }}>
+          <Row style={{ gap: 2 }}>
+            <Txt weight="bold" size={13} color={colors.accent}>{t('myBookings')}</Txt>
+            <Ionicons name={chevron} size={14} color={colors.accent} />
+          </Row>
+        </Pressable>
+      </Row>
       {recent.length ? (
-        <>
-          <H>{t('recentSalons')}</H>
-          {recent.map((s) => (
-            <Card key={s.id} onPress={() => router.push(`/s/${s.code}`)}>
-              <Row>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{s.name}</Text>
-                  {s.address ? <P muted>{s.address}</P> : null}
-                </View>
-                <Badge label={t(s.type)} tone={s.type === 'men' ? 'info' : 'warning'} />
-              </Row>
-            </Card>
-          ))}
-        </>
-      ) : null}
+        recent.map((s) => <SalonCard key={s.id} salon={s} onPress={() => router.push(`/s/${s.code}`)} />)
+      ) : (
+        <Card>
+          <Row>
+            <IconTile icon="storefront-outline" />
+            <Txt color={colors.muted} style={{ flex: 1 }}>{t('noSalonsYet')}</Txt>
+          </Row>
+        </Card>
+      )}
 
       {dashboard ? null : <Btn title={t('staffLogin')} variant="ghost" icon="key-outline" onPress={() => router.push('/login')} />}
     </Screen>
@@ -102,9 +121,11 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: colors.primary, margin: -16, marginBottom: 2, padding: 24, paddingBottom: 28, alignItems: 'center', gap: 6, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  lang: { alignSelf: 'flex-end', flexDirection: 'row', gap: 6, alignItems: 'center', minHeight: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.15)' },
-  logo: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  title: { color: '#fff', fontSize: 28, fontWeight: '800' },
-  tagline: { color: 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center' },
+  logo: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  search: { flex: 1, height: 52, borderRadius: 16, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 14, paddingEnd: 7 },
+  searchInput: { flex: 1, height: 48, fontFamily: fonts.medium, fontSize: 16, color: colors.text, outlineWidth: 0, outlineColor: 'transparent' },
+  go: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  qr: { width: 52, height: 52, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  promo: { backgroundColor: colors.primary, borderRadius: 20, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 4 },
+  promoIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
 });

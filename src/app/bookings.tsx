@@ -2,7 +2,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { BookingCard } from '@/components/BookingCard';
-import { Banner, Btn, Chip, Empty, P, Row, Screen, confirmAction } from '@/components/ui';
+import { Banner, Btn, Empty, P, Screen, Segmented, confirmAction } from '@/components/ui';
 import { canCustomerCancel, hoursUntil } from '@/lib/booking';
 import { useT } from '@/lib/i18n';
 import { setBookingStatus, useApp } from '@/lib/store';
@@ -27,10 +27,14 @@ export default function MyBookings() {
     <Screen>
       <Stack.Screen options={{ title: t('myBookings') }} />
       {sent ? <Banner tone="success" icon="checkmark-circle" text={`${t('bookingSent')} — ${t('bookingSentMsg')}`} /> : null}
-      <Row>
-        <Chip label={t('upcoming')} selected={tab === 'upcoming'} onPress={() => setTab('upcoming')} />
-        <Chip label={t('past')} selected={tab === 'past'} onPress={() => setTab('past')} />
-      </Row>
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'upcoming', label: t('upcoming') },
+          { value: 'past', label: t('past') },
+        ]}
+      />
       {list.length ? (
         list.map((b) => {
           const salon = app.salons.find((s) => s.id === b.salonId);

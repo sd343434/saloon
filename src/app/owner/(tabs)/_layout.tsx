@@ -2,11 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { Pressable, type ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { IconName } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import { useOwnerSalon } from '@/lib/owner';
-import { colors } from '@/lib/theme';
+import { colors, fonts } from '@/lib/theme';
 
 const icon = (name: IconName) =>
   function TabIcon({ color, size }: { color: ColorValue; size: number }) {
@@ -16,20 +17,30 @@ const icon = (name: IconName) =>
 export default function OwnerTabs() {
   const { t } = useT();
   const { salon } = useOwnerSalon();
+  const insets = useSafeAreaInsets();
   if (!salon) return <Redirect href="/login" />;
 
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.primary },
-        headerTintColor: '#fff',
+        headerStyle: { backgroundColor: colors.bg },
+        headerShadowVisible: false,
+        headerTintColor: colors.text,
         headerTitleAlign: 'center',
+        headerTitleStyle: { fontFamily: fonts.bold, fontSize: 18 },
         headerTitle: salon.name,
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
+        tabBarInactiveTintColor: '#A3AFAB',
+        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 18 },
+        tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.card, height: 66 + insets.bottom, paddingTop: 6 },
+        sceneStyle: { backgroundColor: colors.bg },
         headerLeft: () => (
-          <Pressable accessibilityRole="button" accessibilityLabel={t('home')} onPress={() => router.dismissTo('/')} style={{ paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' }}>
-            <Ionicons name="home-outline" size={22} color="#fff" />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('home')}
+            onPress={() => router.dismissTo('/')}
+            style={{ width: 40, height: 40, borderRadius: 20, marginHorizontal: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="home-outline" size={19} color={colors.text} />
           </Pressable>
         ),
       }}>

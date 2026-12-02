@@ -1,16 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Banner, Btn, Card, Chip, Empty, Field, H, P, Row, Screen } from '@/components/ui';
+import { DayStrip } from '@/components/DayStrip';
+import { Avatar, Banner, Btn, Card, Check, Chip, Divider, Empty, Field, H, IconTile, Row, Screen, Txt } from '@/components/ui';
 import { availableSlots, isSalonActive, staffFor } from '@/lib/booking';
-import { addDays, nowMinutes, parseDate, todayStr } from '@/lib/dates';
-import { useT } from '@/lib/i18n';
+import { addDays, nowMinutes, todayStr } from '@/lib/dates';
+import { useT, type TKey } from '@/lib/i18n';
 import { createBooking, setProfile, useApp } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
 const DAYS_AHEAD = 14;
+const STEP_TITLES: TKey[] = ['chooseServices', 'chooseStaff', 'chooseTime', 'confirmBooking'];
+const PARTS: { key: TKey; from: number; to: number }[] = [
+  { key: 'morning', from: 0, to: 720 },
+  { key: 'afternoon', from: 720, to: 1020 },
+  { key: 'evening', from: 1020, to: 1440 },
+];
 
 export default function Book() {
   const { code } = useLocalSearchParams<{ code: string }>();
@@ -79,128 +86,114 @@ export default function Book() {
   return (
     <Screen
       footer={
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 12 }}>
           {picked.length ? (
             <Row style={{ justifyContent: 'space-between' }}>
-              <P muted>{`${t('duration')}: ${t('minutes', { n: duration })}`}</P>
-              <Text style={{ fontWeight: '800', fontSize: 17, color: colors.primary }}>{T.money(total, salon.currency)}</Text>
+              <View>
+                <Txt size={12} color={colors.muted}>{`${t('selectedCount', { n: picked.length })} · ${t('minutes', { n: duration })}`}</Txt>
+                <Txt weight="black" size={20} color={colors.primary}>{T.money(total, salon.currency)}</Txt>
+              </View>
+              {step > 1 ? <Btn small variant="outline" title={t('back')} onPress={() => setStep(step - 1)} /> : null}
             </Row>
           ) : null}
-          <Row>
-            {step > 1 ? <Btn title={t('back')} variant="outline" onPress={() => setStep(step - 1)} style={{ flex: 1 }} /> : null}
-            <Btn
-              title={step === 4 ? t('confirmBooking') : t('next')}
-              disabled={!canNext}
-              onPress={() => (step === 4 ? submit() : setStep(step + 1))}
-              style={{ flex: 2 }}
-            />
-          </Row>
+          <Btn
+            title={step === 4 ? t('confirmBooking') : t('next')}
+            disabled={!canNext}
+            onPress={() => (step === 4 ? submit() : setStep(step + 1))}
+          />
         </View>
       }>
       <Stack.Screen options={{ title: salon.name }} />
 
-      <View style={{ gap: 8 }}>
-        <Row style={{ gap: 6 }}>
-          {[1, 2, 3, 4].map((n) => (
-            <View key={n} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: n <= step ? colors.accent : colors.border }} />
-          ))}
-        </Row>
-        <P muted>{t('step', { n: step })}</P>
+      <Row style={{ gap: 6 }}>
+        {[1, 2, 3, 4].map((n) => (
+          <View key={n} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: n <= step ? colors.primary : colors.border }} />
+        ))}
+      </Row>
+      <View>
+        <Txt weight="medium" size={13} color={colors.accent}>{t('step', { n: step })}</Txt>
+        <H style={{ marginTop: 0, fontSize: 22 }}>{t(STEP_TITLES[step - 1])}</H>
       </View>
 
-      {step === 1 ? (
-        <>
-          <H>{t('chooseServices')}</H>
-          {services.map((s) => {
+      {step === 1
+        ? services.map((s) => {
             const on = picked.includes(s.id);
             return (
-              <Pressable
-                key={s.id}
-                onPress={() => toggle(s.id)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}>
-                <Card style={on ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : undefined}>
+              <Pressable key={s.id} onPress={() => toggle(s.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
+                <Card style={on ? { borderColor: colors.primary, backgroundColor: '#F4FAF8' } : undefined}>
                   <Row>
-                    <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? colors.primary : colors.muted} />
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{s.name}</Text>
-                      <P muted>{t('minutes', { n: s.duration })}</P>
+                      <Txt weight="bold" size={16}>{s.name}</Txt>
+                      <Txt size={13} color={colors.muted}>{t('minutes', { n: s.duration })}</Txt>
                     </View>
-                    <Text style={{ fontWeight: '800', color: colors.primary }}>{T.money(s.price, salon.currency)}</Text>
+                    <Txt weight="black" size={16}>{T.money(s.price, salon.currency)}</Txt>
+                    <Check on={on} />
                   </Row>
                 </Card>
               </Pressable>
             );
-          })}
-        </>
-      ) : null}
+          })
+        : null}
 
       {step === 2 ? (
-        <>
-          <H>{t('chooseStaff')}</H>
-          {candidates.length ? (
-            [{ id: undefined as string | undefined, name: t('anyStaff') }, ...candidates].map((m) => {
-              const on = staffId === m.id;
-              return (
-                <Pressable
-                  key={m.id ?? 'any'}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  onPress={() => {
-                    setStaffId(m.id);
-                    setStart(null);
-                  }}>
-                  <Card style={on ? { borderColor: colors.primary, backgroundColor: colors.primarySoft } : undefined}>
-                    <Row>
-                      <Ionicons name={m.id ? 'person-circle-outline' : 'people-outline'} size={28} color={colors.primary} />
-                      <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: colors.text }}>{m.name}</Text>
-                      <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? colors.primary : colors.muted} />
-                    </Row>
-                  </Card>
-                </Pressable>
-              );
-            })
-          ) : (
-            <Banner tone="warning" text={t('noStaffForServices')} />
-          )}
-        </>
+        candidates.length ? (
+          [{ id: undefined as string | undefined, name: t('anyStaff') }, ...candidates].map((m) => {
+            const on = staffId === m.id;
+            return (
+              <Pressable
+                key={m.id ?? 'any'}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                onPress={() => {
+                  setStaffId(m.id);
+                  setStart(null);
+                }}>
+                <Card style={on ? { borderColor: colors.primary, backgroundColor: '#F4FAF8' } : undefined}>
+                  <Row style={{ gap: 12 }}>
+                    {m.id ? <Avatar name={m.name} /> : <IconTile icon="people" size={46} />}
+                    <Txt weight="bold" size={16} style={{ flex: 1 }}>{m.name}</Txt>
+                    <Check on={on} />
+                  </Row>
+                </Card>
+              </Pressable>
+            );
+          })
+        ) : (
+          <Banner tone="warning" text={t('noStaffForServices')} />
+        )
       ) : null}
 
       {step === 3 ? (
         <>
-          <H>{t('chooseTime')}</H>
           {taken ? <Banner tone="warning" text={t('slotTaken')} /> : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(today, i)).map((d) => {
-              const on = d === date;
-              const dt = parseDate(d);
-              return (
-                <Pressable
-                  key={d}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => {
-                    setDate(d);
-                    setStart(null);
-                    setTaken(false);
-                  }}
-                  style={{
-                    width: 64, paddingVertical: 10, borderRadius: 14, alignItems: 'center', gap: 2, borderWidth: 1,
-                    borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.card,
-                  }}>
-                  <Text style={{ fontSize: 12, color: on ? '#fff' : colors.muted }}>{d === today ? t('today') : T.dayShort(dt.getDay())}</Text>
-                  <Text style={{ fontSize: 20, fontWeight: '800', color: on ? '#fff' : colors.text }}>{dt.getDate()}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          <P muted>{T.date(date)}</P>
+          <DayStrip
+            days={Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(today, i))}
+            value={date}
+            onChange={(d) => {
+              setDate(d);
+              setStart(null);
+              setTaken(false);
+            }}
+          />
+          <Txt weight="bold" size={15}>{T.date(date)}</Txt>
           {slots.length ? (
-            <Row style={{ flexWrap: 'wrap' }}>
-              {slots.map((s) => (
-                <Chip key={s} label={T.time(s)} selected={start === s} onPress={() => setStart(s)} />
-              ))}
-            </Row>
+            PARTS.map((part) => {
+              const list = slots.filter((s) => s >= part.from && s < part.to);
+              if (!list.length) return null;
+              return (
+                <View key={part.key} style={{ gap: 10 }}>
+                  <Row style={{ gap: 6 }}>
+                    <Ionicons name={part.key === 'morning' ? 'sunny-outline' : part.key === 'afternoon' ? 'partly-sunny-outline' : 'moon-outline'} size={16} color={colors.muted} />
+                    <Txt weight="medium" size={13} color={colors.muted}>{t(part.key)}</Txt>
+                  </Row>
+                  <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+                    {list.map((s) => (
+                      <Chip key={s} label={T.time(s)} selected={start === s} onPress={() => setStart(s)} style={{ width: '31.4%', paddingHorizontal: 4 }} />
+                    ))}
+                  </Row>
+                </View>
+              );
+            })
           ) : (
             <Empty icon="time-outline" text={t('noSlots')} />
           )}
@@ -209,41 +202,36 @@ export default function Book() {
 
       {step === 4 && start !== null ? (
         <>
-          <H>{t('confirmBooking')}</H>
-          <Card>
+          <Card style={{ gap: 12 }}>
+            <Row style={{ gap: 12 }}>
+              <IconTile icon="calendar" />
+              <View style={{ flex: 1 }}>
+                <Txt weight="bold" size={16}>{T.date(date)}</Txt>
+                <Txt size={14} color={colors.muted}>{`${T.time(start)} – ${T.time(start + duration)}`}</Txt>
+              </View>
+            </Row>
+            <Row style={{ gap: 12 }}>
+              <IconTile icon="person" />
+              <View style={{ flex: 1 }}>
+                <Txt size={13} color={colors.muted}>{t('staffMember')}</Txt>
+                <Txt weight="bold" size={16}>{staffLabel}</Txt>
+              </View>
+            </Row>
+            <Divider />
             {chosen.map((s) => (
               <Row key={s.id} style={{ justifyContent: 'space-between' }}>
-                <P>{s.name}</P>
-                <P>{T.money(s.price, salon.currency)}</P>
+                <Txt>{s.name}</Txt>
+                <Txt weight="medium">{T.money(s.price, salon.currency)}</Txt>
               </Row>
             ))}
-            <View style={{ height: 1, backgroundColor: colors.border }} />
+            <Divider />
             <Row style={{ justifyContent: 'space-between' }}>
-              <P muted>{t('date')}</P>
-              <P>{T.date(date)}</P>
-            </Row>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <P muted>{t('time')}</P>
-              <P>{`${T.time(start)} – ${T.time(start + duration)}`}</P>
-            </Row>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <P muted>{t('staffMember')}</P>
-              <P>{staffLabel}</P>
-            </Row>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <P style={{ fontWeight: '800' }}>{t('total')}</P>
-              <P style={{ fontWeight: '800', color: colors.primary }}>{T.money(total, salon.currency)}</P>
+              <Txt weight="bold" size={16}>{t('total')}</Txt>
+              <Txt weight="black" size={18} color={colors.primary}>{T.money(total, salon.currency)}</Txt>
             </Row>
           </Card>
-          <Field label={t('yourName')} value={name} onChangeText={setName} autoComplete="name" />
-          <Field
-            label={t('yourPhone')}
-            hint={t('phoneHint')}
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-          />
+          <Field label={t('yourName')} icon="person-outline" value={name} onChangeText={setName} autoComplete="name" />
+          <Field label={t('yourPhone')} icon="call-outline" hint={t('phoneHint')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
         </>
       ) : null}
     </Screen>

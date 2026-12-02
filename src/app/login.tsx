@@ -1,7 +1,8 @@
 import { Stack, router } from 'expo-router';
 import { useState } from 'react';
 
-import { Banner, Btn, Chip, Field, P, Row, Screen } from '@/components/ui';
+import { Banner, Btn, Field, IconTile, P, Screen, Segmented, Txt } from '@/components/ui';
+import { View } from 'react-native';
 import { useT } from '@/lib/i18n';
 import { loginAdmin, loginOwner } from '@/lib/store';
 import { colors } from '@/lib/theme';
@@ -23,14 +24,26 @@ export default function Login() {
   return (
     <Screen>
       <Stack.Screen options={{ title: t('login') }} />
-      <Row>
-        <Chip label={t('ownerLogin')} selected={mode === 'owner'} onPress={() => { setMode('owner'); setError(false); }} />
-        <Chip label={t('adminLogin')} selected={mode === 'admin'} onPress={() => { setMode('admin'); setError(false); }} />
-      </Row>
+      <View style={{ alignItems: 'center', gap: 10, paddingVertical: 12 }}>
+        <IconTile icon="key" size={72} />
+        <Txt weight="black" size={22}>{t('staffLogin')}</Txt>
+      </View>
+      <Segmented
+        value={mode}
+        onChange={(m) => {
+          setMode(m);
+          setError(false);
+        }}
+        options={[
+          { value: 'owner', label: t('ownerLogin') },
+          { value: 'admin', label: t('adminLogin') },
+        ]}
+      />
       {mode === 'owner' ? (
-        <Field label={t('ownerPhone')} value={phone} onChangeText={(v) => { setPhone(v); setError(false); }} keyboardType="phone-pad" />
+        <Field icon="call-outline" label={t('ownerPhone')} value={phone} onChangeText={(v) => { setPhone(v); setError(false); }} keyboardType="phone-pad" />
       ) : null}
       <Field
+        icon="lock-closed-outline"
         label={t('pin')}
         value={pin}
         onChangeText={(v) => { setPin(v); setError(false); }}

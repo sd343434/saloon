@@ -1,5 +1,5 @@
 import type { AppState, Booking, Salon, Staff } from './types';
-import { weekdayOf } from './dates';
+import { nowMinutes, weekdayOf } from './dates';
 
 export function isSalonActive(salon: Salon, today: string): boolean {
   return !salon.suspended && salon.paidUntil >= today;
@@ -71,4 +71,10 @@ export function hoursUntil(b: Booking, now: Date = new Date()): number {
 export function canCustomerCancel(b: Booking, salon: Salon | undefined): boolean {
   if (b.status !== 'pending' && b.status !== 'confirmed') return false;
   return hoursUntil(b) >= (salon?.cancelHours ?? 0);
+}
+
+export function isOpenNow(salon: Salon): boolean {
+  const day = salon.hours[new Date().getDay()];
+  const now = nowMinutes();
+  return !!day && day.open && now >= day.from && now < day.to;
 }

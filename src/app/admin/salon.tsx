@@ -1,9 +1,9 @@
 import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { CurrencyPicker, SubscriptionBadge } from '@/components/salon';
-import { Banner, Btn, Card, Chip, Field, H, P, Row, Screen, confirmAction } from '@/components/ui';
+import { Banner, Btn, Card, Chip, Field, H, P, Row, Screen, Txt, confirmAction } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import { deleteSalon, recordPayment, saveSalon, updateSalon, useApp } from '@/lib/store';
 import { colors } from '@/lib/theme';
@@ -48,7 +48,7 @@ export default function AdminSalon() {
       {salon ? (
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
-            <H>{t('subscription')}</H>
+            <H style={{ marginTop: 0 }}>{t('subscription')}</H>
             <SubscriptionBadge salon={salon} />
           </Row>
           <P muted>{t('paidUntil', { date: T.dateFull(salon.paidUntil) })}</P>
@@ -73,7 +73,7 @@ export default function AdminSalon() {
 
       <Field label={t('salonName')} value={name} onChangeText={setName} />
       <View style={{ gap: 8 }}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>{t('salonType')}</Text>
+        <Txt weight="medium" size={13} color={colors.muted}>{t('salonType')}</Txt>
         <Row>
           {(['men', 'women'] as SalonType[]).map((ty) => (
             <Chip key={ty} label={t(ty)} selected={type === ty} onPress={() => setType(ty)} />
@@ -95,7 +95,7 @@ export default function AdminSalon() {
               {payments.map((p) => (
                 <Row key={p.id} style={{ justifyContent: 'space-between' }}>
                   <P>{T.dateFull(p.date)}</P>
-                  <P style={{ fontWeight: '700' }}>{T.money(p.amount, p.currency)}</P>
+                  <Txt weight="bold">{T.money(p.amount, p.currency)}</Txt>
                 </Row>
               ))}
             </Card>
