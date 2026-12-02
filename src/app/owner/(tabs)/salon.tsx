@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Platform, Switch, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { CurrencyPicker, SubscriptionBadge } from '@/components/salon';
+import { CurrencyPicker, RatingLine, SubscriptionBadge } from '@/components/salon';
 import { Btn, Card, Chip, Field, H, P, Row, Screen, Txt } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import { useOwnerSalon } from '@/lib/owner';
@@ -23,6 +23,7 @@ export default function OwnerSalon() {
   const [description, setDescription] = useState(salon?.description ?? '');
   const [address, setAddress] = useState(salon?.address ?? '');
   const [phone, setPhone] = useState(salon?.phone ?? '');
+  const [mapUrl, setMapUrl] = useState(salon?.mapUrl ?? '');
   const [cancelHours, setCancelHours] = useState(String(salon?.cancelHours ?? 2));
   const [note, setNote] = useState<'saved' | 'copied' | null>(null);
   if (!salon) return null;
@@ -40,6 +41,7 @@ export default function OwnerSalon() {
       description: description.trim(),
       address: address.trim(),
       phone: phone.trim(),
+      mapUrl: mapUrl.trim(),
       cancelHours: Number.isFinite(hours) && hours >= 0 ? hours : salon.cancelHours,
     });
     flash('saved');
@@ -55,6 +57,7 @@ export default function OwnerSalon() {
         <View style={{ padding: 14, backgroundColor: '#fff', borderRadius: 20, borderWidth: 1, borderColor: colors.border }}>
           <QRCode value={link} size={170} color={colors.primaryDark} />
         </View>
+        <RatingLine salon={salon} />
         <View style={{ backgroundColor: colors.primarySoft, paddingHorizontal: 22, paddingVertical: 6, borderRadius: 14 }}>
           <Txt weight="black" size={24} color={colors.primary} style={{ letterSpacing: 4 }}>{salon.code}</Txt>
         </View>
@@ -90,6 +93,7 @@ export default function OwnerSalon() {
       <Field label={t('salonName')} value={name} onChangeText={setName} />
       <Field label={t('description')} value={description} onChangeText={setDescription} multiline />
       <Field label={t('address')} value={address} onChangeText={setAddress} />
+      <Field label={t('mapUrl')} hint={t('mapUrlHint')} value={mapUrl} onChangeText={setMapUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://maps.app.goo.gl/..." />
       <Field label={t('salonPhone')} hint={t('phoneHint')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Field label={t('cancelHours')} value={cancelHours} onChangeText={setCancelHours} keyboardType="number-pad" />
       <Btn title={note === 'saved' ? t('saved') : t('save')} icon={note === 'saved' ? 'checkmark' : undefined} onPress={saveInfo} />

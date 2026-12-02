@@ -1,4 +1,4 @@
-import type { AppState, Booking, Salon, Staff } from './types';
+import type { AppState, Booking, Offer, Salon, Staff } from './types';
 import { nowMinutes, weekdayOf } from './dates';
 
 export function isSalonActive(salon: Salon, today: string): boolean {
@@ -77,4 +77,21 @@ export function isOpenNow(salon: Salon): boolean {
   const day = salon.hours[new Date().getDay()];
   const now = nowMinutes();
   return !!day && day.open && now >= day.from && now < day.to;
+}
+
+/** The biggest discount currently running at a salon, if any. */
+export function activeOffer(offers: Offer[], salonId: string, today: string): Offer | undefined {
+  return offers
+    .filter((o) => o.salonId === salonId && o.active && o.until >= today && o.percent > 0)
+    .sort((a, b) => b.percent - a.percent)[0];
+}
+
+export function discounted(price: number, offer: Offer | undefined): number {
+  return offer ? Math.round(price * (100 - offer.percent)) / 100 : price;
+}
+
+export function ratingOf(state: AppState, salonId: string): { avg: number; count: number } {
+  const list = state.reviews.filter((r) => r.salonId === salonId);
+  if (!list.length) return { avg: 0, count: 0 };
+  return { avg: list.reduce((n, r) => n + r.rating, 0) / list.length, count: list.length };
 }

@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Badge, Btn, Card, Chip, Row, Txt } from './ui';
-import { isOpenNow } from '@/lib/booking';
+import { isOpenNow, ratingOf } from '@/lib/booking';
 import { CURRENCIES, currencyName } from '@/lib/currencies';
 import { daysBetween, todayStr } from '@/lib/dates';
 import { useT } from '@/lib/i18n';
+import { toggleFavorite, useApp } from '@/lib/store';
 import { colors, gradients } from '@/lib/theme';
-import type { Salon } from '@/lib/types';
+import type { Offer, Salon } from '@/lib/types';
 
 /** Days before expiry at which a subscription counts as "expiring soon". */
 export const EXPIRY_WARNING_DAYS = 7;
@@ -43,18 +44,94 @@ export function SalonArt({ salon, height, style }: { salon: Salon; height: numbe
   );
 }
 
+export function Stars({ value, size = 16, onChange }: { value: number; size?: number; onChange?: (n: number) => void }) {
+  return (
+    <Row style={{ gap: onChange ? 8 : 2 }}>
+      {[1, 2, 3, 4, 5].map((n) => {
+        const star = <Ionicons name={value >= n - 0.25 ? 'star' : value >= n - 0.75 ? 'star-half' : 'star-outline'} size={size} color={colors.accent} />;
+        return onChange ? (
+          <Pressable key={n} accessibilityRole="button" accessibilityLabel={String(n)} onPress={() => onChange(n)} style={{ padding: 4 }}>
+            {star}
+          </Pressable>
+        ) : (
+          <View key={n}>{star}</View>
+        );
+      })}
+    </Row>
+  );
+}
+
+/** "★ 4.8 (12 reviews)", or nothing when the salon has no reviews yet. */
+export function RatingLine({ salon }: { salon: Salon }) {
+  const app = useApp();
+  const { t } = useT();
+  const { avg, count } = ratingOf(app, salon.id);
+  if (!count) return null;
+  return (
+    <Row style={{ gap: 4 }}>
+      <Ionicons name="star" size={15} color={colors.accent} />
+      <Txt weight="bold" size={14}>{avg.toFixed(1)}</Txt>
+      <Txt size={13} color={colors.muted}>{`(${t('reviewsCount', { n: count })})`}</Txt>
+    </Row>
+  );
+}
+
+export function HeartBtn({ salon, glass }: { salon: Salon; glass?: boolean }) {
+  const app = useApp();
+  const { t } = useT();
+  const on = app.favorites.includes(salon.code);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t(on ? 'removeFavorite' : 'addFavorite')}
+      onPress={() => toggleFavorite(salon.code)}
+      style={{
+        width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: glass ? 'rgba(255,255,255,0.18)' : '#fff',
+      }}>
+      <Ionicons name={on ? 'heart' : 'heart-outline'} size={20} color={on ? '#F0566E' : glass ? '#fff' : colors.text} />
+    </Pressable>
+  );
+}
+
+export function OfferCard({ offer, salonName, onPress, style }: { offer: Offer; salonName?: string; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
+  const T = useT();
+  return (
+    <Pressable
+      disabled={!onPress}
+      onPress={onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      style={[{ backgroundColor: colors.accentSoft, borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderColor: '#F7E2B8' }, style]}>
+      <View style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt weight="black" size={18} color={colors.text} style={{ lineHeight: 22 }}>{`${offer.percent}%`}</Txt>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt weight="black" size={16}>{offer.title}</Txt>
+        {salonName ? <Txt weight="medium" size={13}>{salonName}</Txt> : null}
+        <Txt size={12} color="#9A6708">{`${T.t('offerOff', { n: offer.percent })} · ${T.t('offerUntil', { date: T.dateFull(offer.until) })}`}</Txt>
+      </View>
+    </Pressable>
+  );
+}
+
 /** Salon summary card with artwork on top, as used in lists. */
 export function SalonCard({ salon, onPress }: { salon: Salon; onPress: () => void }) {
   const { t } = useT();
   return (
     <Card onPress={onPress} style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
       <SalonArt salon={salon} height={110} />
+      <View style={{ position: 'absolute', top: 10, end: 10 }}>
+        <HeartBtn salon={salon} />
+      </View>
       <View style={{ padding: 14, gap: 6 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <OpenBadge salon={salon} />
           <Badge label={t(salon.type)} tone="accent" />
         </Row>
-        <Txt weight="bold" size={17}>{salon.name}</Txt>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Txt weight="bold" size={17} style={{ flex: 1 }}>{salon.name}</Txt>
+          <RatingLine salon={salon} />
+        </Row>
         {salon.address ? (
           <Row style={{ gap: 6 }}>
             <Ionicons name="location-outline" size={15} color={colors.muted} />

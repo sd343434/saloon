@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 
 import { DayStrip } from '@/components/DayStrip';
 import { Avatar, Banner, Btn, Card, Check, Chip, Divider, Empty, Field, H, IconTile, Row, Screen, Txt } from '@/components/ui';
-import { availableSlots, isSalonActive, staffFor } from '@/lib/booking';
+import { activeOffer, availableSlots, discounted, isSalonActive, staffFor } from '@/lib/booking';
 import { addDays, nowMinutes, todayStr } from '@/lib/dates';
 import { useT, type TKey } from '@/lib/i18n';
 import { createBooking, setProfile, useApp } from '@/lib/store';
@@ -39,7 +39,9 @@ export default function Book() {
   const services = app.services.filter((s) => s.salonId === salon?.id && s.active);
   const chosen = services.filter((s) => picked.includes(s.id));
   const duration = chosen.reduce((n, s) => n + s.duration, 0);
-  const total = chosen.reduce((n, s) => n + s.price, 0);
+  const subtotal = chosen.reduce((n, s) => n + s.price, 0);
+  const offer = salon ? activeOffer(app.offers, salon.id, today) : undefined;
+  const total = discounted(subtotal, offer);
   const candidates = salon ? staffFor(app, salon.id, picked) : [];
   const pool = staffId ? candidates.filter((m) => m.id === staffId) : candidates;
   const slots = salon ? availableSlots(app.bookings, salon, pool, date, duration, today, nowMinutes()) : [];
@@ -126,7 +128,10 @@ export default function Book() {
                       <Txt weight="bold" size={16}>{s.name}</Txt>
                       <Txt size={13} color={colors.muted}>{t('minutes', { n: s.duration })}</Txt>
                     </View>
-                    <Txt weight="black" size={16}>{T.money(s.price, salon.currency)}</Txt>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Txt weight="black" size={16}>{T.money(discounted(s.price, offer), salon.currency)}</Txt>
+                      {offer ? <Txt size={12} color={colors.muted} style={{ textDecorationLine: 'line-through' }}>{T.money(s.price, salon.currency)}</Txt> : null}
+                    </View>
                     <Check on={on} />
                   </Row>
                 </Card>
@@ -224,6 +229,12 @@ export default function Book() {
                 <Txt weight="medium">{T.money(s.price, salon.currency)}</Txt>
               </Row>
             ))}
+            {offer ? (
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Txt color={colors.success}>{`${t('discount')} · ${offer.title} (${offer.percent}%)`}</Txt>
+                <Txt weight="medium" color={colors.success}>{`− ${T.money(subtotal - total, salon.currency)}`}</Txt>
+              </Row>
+            ) : null}
             <Divider />
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt weight="bold" size={16}>{t('total')}</Txt>

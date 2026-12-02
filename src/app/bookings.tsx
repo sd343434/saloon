@@ -2,6 +2,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { BookingCard } from '@/components/BookingCard';
+import { Stars } from '@/components/salon';
 import { Banner, Btn, Empty, P, Screen, Segmented, confirmAction } from '@/components/ui';
 import { canCustomerCancel, hoursUntil } from '@/lib/booking';
 import { useT } from '@/lib/i18n';
@@ -39,6 +40,7 @@ export default function MyBookings() {
         list.map((b) => {
           const salon = app.salons.find((s) => s.id === b.salonId);
           const open = b.status === 'pending' || b.status === 'confirmed';
+          const review = app.reviews.find((r) => r.bookingId === b.id);
           return (
             <BookingCard key={b.id} booking={b} title={salon?.name ?? ''} subtitle={salon?.address} currency={salon?.currency ?? ''}>
               {tab === 'upcoming' && open ? (
@@ -57,7 +59,14 @@ export default function MyBookings() {
                   <P muted>{t('cancelTooLate')}</P>
                 )
               ) : salon ? (
-                <Btn small variant="outline" title={t('rebook')} onPress={() => router.push(`/s/${salon.code}`)} />
+                <>
+                  <Btn small variant="outline" title={t('rebook')} onPress={() => router.push(`/s/${salon.code}`)} />
+                  {b.status !== 'completed' ? null : review ? (
+                    <Stars value={review.rating} />
+                  ) : (
+                    <Btn small variant="accent" icon="star" title={t('rateVisit')} onPress={() => router.push(`/review/${b.id}`)} />
+                  )}
+                </>
               ) : null}
             </BookingCard>
           );

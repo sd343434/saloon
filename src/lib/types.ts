@@ -15,6 +15,8 @@ export type Salon = {
   description: string;
   address: string;
   phone: string;
+  /** Optional link to the salon's exact spot on a maps app. */
+  mapUrl?: string;
   currency: string;
   ownerPhone: string;
   ownerPin: string;
@@ -59,7 +61,10 @@ export type Booking = {
   date: string;
   start: number;
   duration: number;
+  /** Final price, after any offer discount. */
   total: number;
+  discount?: number;
+  offerTitle?: string;
   status: BookingStatus;
   cancelledBy?: 'customer' | 'salon';
   createdAt: string;
@@ -74,6 +79,37 @@ export type Payment = {
   paidUntil: string;
 };
 
+export type Review = {
+  id: string;
+  salonId: string;
+  bookingId: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+};
+
+/** A percentage discount on every service of a salon, valid through `until`. */
+export type Offer = {
+  id: string;
+  salonId: string;
+  title: string;
+  percent: number;
+  until: string;
+  active: boolean;
+};
+
+export type Message = {
+  id: string;
+  salonId: string;
+  customerId: string;
+  customerName: string;
+  from: 'customer' | 'salon';
+  text: string;
+  at: string;
+  read: boolean;
+};
+
 export type AppState = {
   ready: boolean;
   lang: Lang;
@@ -82,6 +118,11 @@ export type AppState = {
   staff: Staff[];
   bookings: Booking[];
   payments: Payment[];
+  reviews: Review[];
+  offers: Offer[];
+  messages: Message[];
+  /** Salon codes the customer marked as favourite. */
+  favorites: string[];
   platform: { monthlyFee: number; currency: string; adminPin: string };
   session: { role: Role; salonId?: string };
   profile: { id: string; name: string; phone: string };

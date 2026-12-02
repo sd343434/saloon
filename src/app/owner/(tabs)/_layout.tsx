@@ -16,9 +16,10 @@ const icon = (name: IconName) =>
 
 export default function OwnerTabs() {
   const { t } = useT();
-  const { salon } = useOwnerSalon();
+  const { app, salon } = useOwnerSalon();
   const insets = useSafeAreaInsets();
   if (!salon) return <Redirect href="/login" />;
+  const unread = app.messages.filter((m) => m.salonId === salon.id && m.from === 'customer' && !m.read).length;
 
   return (
     <Tabs
@@ -45,6 +46,7 @@ export default function OwnerTabs() {
         ),
       }}>
       <Tabs.Screen name="index" options={{ tabBarLabel: t('tabBookings'), tabBarIcon: icon('calendar') }} />
+      <Tabs.Screen name="chats" options={{ tabBarLabel: t('tabMessages'), tabBarIcon: icon('chatbubbles'), tabBarBadge: unread || undefined }} />
       <Tabs.Screen name="services" options={{ tabBarLabel: t('tabServices'), tabBarIcon: icon('cut') }} />
       <Tabs.Screen name="staff" options={{ tabBarLabel: t('tabStaff'), tabBarIcon: icon('people') }} />
       <Tabs.Screen name="salon" options={{ tabBarLabel: t('tabSalon'), tabBarIcon: icon('storefront') }} />

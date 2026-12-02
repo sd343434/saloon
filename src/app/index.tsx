@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
-import { SalonCard } from '@/components/salon';
+import { OfferCard, SalonCard } from '@/components/salon';
 import { Btn, Card, Cover, GlassBtn, H, IconTile, Row, Screen, Txt } from '@/components/ui';
-import { hoursUntil } from '@/lib/booking';
+import { activeOffer, hoursUntil } from '@/lib/booking';
+import { todayStr } from '@/lib/dates';
 import { useT } from '@/lib/i18n';
 import { findSalonByCode, setLang, useApp } from '@/lib/store';
 import { colors, fonts, gradients } from '@/lib/theme';
@@ -25,7 +26,11 @@ export default function Home() {
     router.push(`/s/${salon.code}`);
   };
 
-  const recent = app.recentCodes.map((c) => app.salons.find((s) => s.code === c)).filter((s) => !!s);
+  // Favourites first, then the other salons this customer has opened.
+  const codes = [...app.favorites, ...app.recentCodes.filter((c) => !app.favorites.includes(c))];
+  const recent = codes.map((c) => app.salons.find((s) => s.code === c)).filter((s) => !!s);
+  const today = todayStr();
+  const offers = recent.map((s) => ({ salon: s, offer: activeOffer(app.offers, s.id, today) })).filter((x) => !!x.offer);
   const next = app.bookings
     .filter((b) => b.customerId === app.profile.id && (b.status === 'pending' || b.status === 'confirmed') && hoursUntil(b) > 0)
     .sort((a, b) => hoursUntil(a) - hoursUntil(b))[0];
@@ -94,6 +99,17 @@ export default function Home() {
           <Ionicons name="calendar" size={26} color={colors.primary} />
         </View>
       </Pressable>
+
+      {offers.length ? (
+        <>
+          <H>{t('specialOffers')}</H>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 18 }}>
+            {offers.map(({ salon, offer }) => (
+              <OfferCard key={offer!.id} offer={offer!} salonName={salon.name} onPress={() => router.push(`/s/${salon.code}`)} style={{ width: 300 }} />
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
 
       <Row style={{ justifyContent: 'space-between' }}>
         <H>{t('recentSalons')}</H>

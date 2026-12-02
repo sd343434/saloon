@@ -2,9 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import { useSyncExternalStore } from 'react';
 
-import { firstFreeStaff, isSalonActive, staffFor } from './booking';
+import { activeOffer, discounted, firstFreeStaff, isSalonActive, staffFor } from './booking';
 import { addDays, addMonths, todayStr } from './dates';
-import type { AppState, Booking, DayHours, Lang, Salon, Service, Staff } from './types';
+import type { AppState, Booking, DayHours, Lang, Message, Offer, Review, Salon, Service, Staff } from './types';
 
 const KEY = 'saloon/state/v1';
 
@@ -61,8 +61,23 @@ function seed(lang: Lang): AppState {
     { id: 'm3', salonId: 's2', name: L('سارة', 'Sara'), serviceIds: ['v5', 'v6', 'v7'], active: true },
     { id: 'm4', salonId: 's2', name: L('نور', 'Nour'), serviceIds: ['v5', 'v8'], active: true },
   ];
+  const review = (id: string, salonId: string, customerName: string, rating: number, comment: string, daysAgo: number): Review => ({
+    id, salonId, bookingId: `seed-${id}`, customerName, rating, comment, createdAt: addDays(today, -daysAgo),
+  });
+  const reviews: Review[] = [
+    review('r1', 's1', L('فهد', 'Fahad'), 5, L('أفضل حلاق تعاملت معه، دقيق في المواعيد.', 'Best barber I have been to, always on time.'), 2),
+    review('r2', 's1', L('عبدالله', 'Abdullah'), 4, L('خدمة ممتازة والمكان نظيف.', 'Great service and a clean place.'), 9),
+    review('r3', 's1', L('ياسر', 'Yasser'), 5, L('قصة مرتبة وسعر مناسب.', 'Neat cut at a fair price.'), 15),
+    review('r4', 's2', L('ريم', 'Reem'), 5, L('المكياج كان رائعاً والتعامل راقٍ.', 'The makeup was wonderful and the staff were lovely.'), 3),
+    review('r5', 's2', L('هند', 'Hind'), 4, L('صبغة جميلة، سأعود بالتأكيد.', 'Lovely color, I will be back.'), 11),
+  ];
+  const offers: Offer[] = [
+    { id: 'o1', salonId: 's1', title: L('عرض نهاية الأسبوع', 'Weekend offer'), percent: 20, until: addDays(today, 10), active: true },
+    { id: 'o2', salonId: 's2', title: L('عرض العروس', 'Bridal offer'), percent: 15, until: addDays(today, 14), active: true },
+  ];
   return {
     ready: true, lang, salons, services, staff, bookings: [], payments: [],
+    reviews, offers, messages: [], favorites: [],
     platform: { monthlyFee: 30, currency: 'USD', adminPin: '0000' },
     session: { role: 'customer' },
     profile: { id: uid(), name: '', phone: '' },
@@ -100,7 +115,8 @@ export async function hydrate() {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     if (raw) {
-      set({ ...JSON.parse(raw), ready: true });
+      // Defaults first, so data saved by an older version gains the newer collections.
+      set({ reviews: [], offers: [], messages: [], favorites: [], ...JSON.parse(raw), ready: true });
       return;
     }
   } catch {
@@ -179,6 +195,9 @@ export function deleteSalon(id: string) {
     staff: state.staff.filter((x) => x.salonId !== id),
     bookings: state.bookings.filter((x) => x.salonId !== id),
     payments: state.payments.filter((x) => x.salonId !== id),
+    reviews: state.reviews.filter((x) => x.salonId !== id),
+    offers: state.offers.filter((x) => x.salonId !== id),
+    messages: state.messages.filter((x) => x.salonId !== id),
   });
 }
 
@@ -255,11 +274,15 @@ export function createBooking(req: BookingRequest): Booking | BookingError {
   const candidates = staffFor(state, salon.id, req.serviceIds).filter((m) => !req.staffId || m.id === req.staffId);
   const member = firstFreeStaff(state.bookings, candidates, req.date, req.start, duration);
   if (!member) return 'slotTaken';
+  const subtotal = items.reduce((n, i) => n + i.price, 0);
+  const offer = activeOffer(state.offers, salon.id, todayStr());
+  const total = discounted(subtotal, offer);
   const booking: Booking = {
     id: uid(), salonId: salon.id, customerId: state.profile.id,
     customerName: state.profile.name, customerPhone: state.profile.phone,
     items, staffId: member.id, staffName: member.name, date: req.date, start: req.start, duration,
-    total: items.reduce((n, i) => n + i.price, 0), status: 'pending', createdAt: new Date().toISOString(),
+    total, discount: offer ? subtotal - total : undefined, offerTitle: offer?.title,
+    status: 'pending', createdAt: new Date().toISOString(),
   };
   set({ bookings: [...state.bookings, booking] });
   return booking;
@@ -267,6 +290,45 @@ export function createBooking(req: BookingRequest): Booking | BookingError {
 
 export function setBookingStatus(id: string, status: Booking['status'], cancelledBy?: Booking['cancelledBy']) {
   set({ bookings: state.bookings.map((b) => (b.id === id ? { ...b, status, cancelledBy } : b)) });
+}
+
+// ---- Favourites, reviews, offers, chat -------------------------------------
+
+export function toggleFavorite(code: string) {
+  const on = state.favorites.includes(code);
+  set({ favorites: on ? state.favorites.filter((c) => c !== code) : [code, ...state.favorites] });
+}
+
+/** One review per completed booking. */
+export function addReview(bookingId: string, rating: number, comment: string) {
+  const b = state.bookings.find((x) => x.id === bookingId);
+  if (!b || b.status !== 'completed' || state.reviews.some((r) => r.bookingId === bookingId)) return;
+  const review: Review = {
+    id: uid(), salonId: b.salonId, bookingId, customerName: b.customerName,
+    rating: Math.min(5, Math.max(1, Math.round(rating))), comment: comment.trim(), createdAt: todayStr(),
+  };
+  set({ reviews: [review, ...state.reviews] });
+}
+
+export function saveOffer(salonId: string, id: string | undefined, input: Pick<Offer, 'title' | 'percent' | 'until' | 'active'>) {
+  if (id) set({ offers: state.offers.map((o) => (o.id === id ? { ...o, ...input } : o)) });
+  else set({ offers: [...state.offers, { ...input, id: uid(), salonId }] });
+}
+
+export const deleteOffer = (id: string) => set({ offers: state.offers.filter((o) => o.id !== id) });
+
+export function sendMessage(salonId: string, customerId: string, customerName: string, from: Message['from'], text: string) {
+  const clean = text.trim();
+  if (!clean) return;
+  const msg: Message = { id: uid(), salonId, customerId, customerName, from, text: clean, at: new Date().toISOString(), read: false };
+  set({ messages: [...state.messages, msg] });
+}
+
+/** Marks the other side's messages in a conversation as read by `reader`. */
+export function markRead(salonId: string, customerId: string, reader: Message['from']) {
+  const unread = (m: Message) => m.salonId === salonId && m.customerId === customerId && m.from !== reader && !m.read;
+  if (!state.messages.some(unread)) return;
+  set({ messages: state.messages.map((m) => (unread(m) ? { ...m, read: true } : m)) });
 }
 
 export async function resetDemo() {

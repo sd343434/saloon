@@ -21,5 +21,8 @@ const digits = (phone: string) => phone.replace(/[^\d]/g, '');
 
 export const callSalon = (salon: Salon) => Linking.openURL(`tel:${salon.phone.replace(/\s/g, '')}`);
 export const whatsappSalon = (salon: Salon) => Linking.openURL(`https://wa.me/${digits(salon.phone)}`);
-export const mapSalon = (salon: Salon) =>
-  Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${salon.name} ${salon.address}`)}`);
+export function mapSalon(salon: Salon) {
+  const custom = salon.mapUrl?.trim() ?? '';
+  const query = encodeURIComponent(`${salon.name} ${salon.address}`);
+  return Linking.openURL(/^https?:\/\//.test(custom) ? custom : `https://www.google.com/maps/search/?api=1&query=${query}`);
+}
