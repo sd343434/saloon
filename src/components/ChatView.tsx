@@ -39,7 +39,7 @@ export function ChatView({
       <ScrollView
         ref={scroll}
         onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
-        contentContainerStyle={{ padding: 18, gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+        contentContainerStyle={{ padding: 20, gap: 8, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
         {list.length ? (
           list.map((m) => {
             const mine = m.from === me;
@@ -48,7 +48,7 @@ export function ChatView({
                 key={m.id}
                 style={{
                   alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '82%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18,
-                  backgroundColor: mine ? colors.primary : colors.card, borderWidth: 1, borderColor: mine ? colors.primary : colors.border,
+                  backgroundColor: mine ? colors.primary : colors.field,
                 }}>
                 <Txt color={mine ? '#fff' : colors.text}>{m.text}</Txt>
                 <Txt size={11} color={mine ? 'rgba(255,255,255,0.7)' : colors.muted}>{clock(m.at)}</Txt>
@@ -56,17 +56,17 @@ export function ChatView({
             );
           })
         ) : (
-          <Empty icon="chatbubbles-outline" text={hint ?? T.t('noMessages')} />
+          <Empty text={hint ?? T.t('noMessages')} />
         )}
       </ScrollView>
-      <View style={{ backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10) }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+      <View style={{ backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: 14, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10) }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
           <TextInput
             value={text}
             onChangeText={setText}
             placeholder={T.t('typeMessage')}
             accessibilityLabel={T.t('typeMessage')}
-            placeholderTextColor="#A9B5B1"
+            placeholderTextColor="#B9B9BD"
             onSubmitEditing={send}
             returnKeyType="send"
             style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: colors.field, paddingHorizontal: 18, fontFamily: fonts.medium, fontSize: 15, color: colors.text, outlineWidth: 0, outlineColor: 'transparent' }}

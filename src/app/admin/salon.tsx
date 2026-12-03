@@ -48,14 +48,12 @@ export default function AdminSalon() {
       {salon ? (
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
-            <H style={{ marginTop: 0 }}>{t('subscription')}</H>
+            <Txt weight="bold">{t('subscription')}</Txt>
             <SubscriptionBadge salon={salon} />
           </Row>
           <P muted>{t('paidUntil', { date: T.dateFull(salon.paidUntil) })}</P>
           <Btn
             title={t('recordPayment', { amount: T.money(app.platform.monthlyFee, app.platform.currency) })}
-            icon="cash-outline"
-            variant="success"
             onPress={() => {
               recordPayment(salon.id);
               flash('paymentRecorded');
@@ -64,16 +62,15 @@ export default function AdminSalon() {
           <Btn
             title={t(salon.suspended ? 'resume' : 'suspend')}
             variant={salon.suspended ? 'outline' : 'danger'}
-            icon={salon.suspended ? 'play-outline' : 'pause-outline'}
             onPress={() => updateSalon(salon.id, { suspended: !salon.suspended })}
           />
         </Card>
       ) : null}
-      {note ? <Banner tone="success" icon="checkmark-circle" text={t(note)} /> : null}
+      {note ? <Banner tone="success" text={t(note)} /> : null}
 
       <Field label={t('salonName')} value={name} onChangeText={setName} />
       <View style={{ gap: 8 }}>
-        <Txt weight="medium" size={13} color={colors.muted}>{t('salonType')}</Txt>
+        <Txt weight="medium" size={14} color={colors.muted}>{t('salonType')}</Txt>
         <Row>
           {(['men', 'women'] as SalonType[]).map((ty) => (
             <Chip key={ty} label={t(ty)} selected={type === ty} onPress={() => setType(ty)} />
@@ -105,7 +102,6 @@ export default function AdminSalon() {
           <Btn
             title={t('deleteSalon')}
             variant="danger"
-            icon="trash-outline"
             onPress={() =>
               confirmAction(t('deleteSalon'), t('deleteConfirm'), t('yes'), t('no'), () => {
                 router.back();

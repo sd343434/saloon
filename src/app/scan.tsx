@@ -25,7 +25,7 @@ export default function Scan() {
     return (
       <Screen>
         <Stack.Screen options={{ title: t('scanQr') }} />
-        <Banner tone="info" icon="camera-outline" text={t('cameraDenied')} />
+        <Banner tone="muted" text={t('cameraDenied')} />
         <Btn title={t('allowCamera')} onPress={request} />
       </Screen>
     );

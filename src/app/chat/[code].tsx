@@ -14,7 +14,7 @@ export default function CustomerChat() {
     return (
       <Screen>
         <Stack.Screen options={{ title: t('chat') }} />
-        <Empty icon="storefront-outline" text={t('salonNotFound')} />
+        <Empty text={t('salonNotFound')} />
       </Screen>
     );
   }

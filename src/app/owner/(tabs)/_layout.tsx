@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { Pressable, type ColorValue } from 'react-native';
+import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { IconName } from '@/components/ui';
+import { IconBtn, type IconName } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import { useOwnerSalon } from '@/lib/owner';
 import { colors, fonts } from '@/lib/theme';
@@ -28,28 +28,17 @@ export default function OwnerTabs() {
         headerShadowVisible: false,
         headerTintColor: colors.text,
         headerTitleAlign: 'center',
-        headerTitleStyle: { fontFamily: fonts.bold, fontSize: 18 },
+        headerTitleStyle: { fontFamily: fonts.bold, fontSize: 17 },
         headerTitle: salon.name,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: '#A3AFAB',
+        tabBarActiveTintColor: colors.text,
+        tabBarInactiveTintColor: '#B9B9BD',
         tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 18 },
-        tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.card, height: 66 + insets.bottom, paddingTop: 6 },
+        tabBarStyle: { borderTopColor: colors.border, backgroundColor: colors.bg, height: 64 + insets.bottom, paddingTop: 6 },
         sceneStyle: { backgroundColor: colors.bg },
-        headerLeft: () => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('home')}
-            onPress={() => router.dismissTo('/')}
-            style={{ width: 40, height: 40, borderRadius: 20, marginHorizontal: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="home-outline" size={19} color={colors.text} />
-          </Pressable>
-        ),
+        headerLeft: () => <IconBtn icon="home-outline" label={t('home')} onPress={() => router.dismissTo('/')} />,
       }}>
-      <Tabs.Screen name="index" options={{ tabBarLabel: t('tabBookings'), tabBarIcon: icon('calendar') }} />
-      <Tabs.Screen name="chats" options={{ tabBarLabel: t('tabMessages'), tabBarIcon: icon('chatbubbles'), tabBarBadge: unread || undefined }} />
-      <Tabs.Screen name="services" options={{ tabBarLabel: t('tabServices'), tabBarIcon: icon('cut') }} />
-      <Tabs.Screen name="staff" options={{ tabBarLabel: t('tabStaff'), tabBarIcon: icon('people') }} />
-      <Tabs.Screen name="salon" options={{ tabBarLabel: t('tabSalon'), tabBarIcon: icon('storefront') }} />
+      <Tabs.Screen name="index" options={{ tabBarLabel: t('tabBookings'), tabBarIcon: icon('calendar-outline') }} />
+      <Tabs.Screen name="more" options={{ tabBarLabel: t('more'), tabBarIcon: icon('menu-outline'), tabBarBadge: unread || undefined }} />
     </Tabs>
   );
 }

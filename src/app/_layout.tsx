@@ -30,14 +30,13 @@ export default function RootLayout() {
           headerStyle: { backgroundColor: colors.bg },
           headerShadowVisible: false,
           headerTintColor: colors.text,
-          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 18 },
+          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 17 },
           headerTitleAlign: 'center',
           headerBackVisible: false,
           headerLeft: () => <BackBtn />,
           contentStyle: { backgroundColor: colors.bg },
         }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="s/[code]/index" options={{ headerShown: false }} />
         <Stack.Screen name="owner/(tabs)" options={{ headerShown: false }} />
       </Stack>
     </>

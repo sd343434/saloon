@@ -1,12 +1,14 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { BookingCard } from '@/components/BookingCard';
 import { Stars } from '@/components/salon';
-import { Banner, Btn, Empty, P, Screen, Segmented, confirmAction } from '@/components/ui';
+import { Banner, Btn, Empty, Screen, Segmented, Txt, confirmAction } from '@/components/ui';
 import { canCustomerCancel, hoursUntil } from '@/lib/booking';
 import { useT } from '@/lib/i18n';
 import { setBookingStatus, useApp } from '@/lib/store';
+import { colors } from '@/lib/theme';
 
 export default function MyBookings() {
   const app = useApp();
@@ -27,7 +29,7 @@ export default function MyBookings() {
   return (
     <Screen>
       <Stack.Screen options={{ title: t('myBookings') }} />
-      {sent ? <Banner tone="success" icon="checkmark-circle" text={`${t('bookingSent')} — ${t('bookingSentMsg')}`} /> : null}
+      {sent ? <Banner tone="success" text={`${t('bookingSent')}. ${t('bookingSentMsg')}`} /> : null}
       <Segmented
         value={tab}
         onChange={setTab}
@@ -36,44 +38,36 @@ export default function MyBookings() {
           { value: 'past', label: t('past') },
         ]}
       />
-      {list.length ? (
-        list.map((b) => {
-          const salon = app.salons.find((s) => s.id === b.salonId);
-          const open = b.status === 'pending' || b.status === 'confirmed';
-          const review = app.reviews.find((r) => r.bookingId === b.id);
-          return (
-            <BookingCard key={b.id} booking={b} title={salon?.name ?? ''} subtitle={salon?.address} currency={salon?.currency ?? ''}>
-              {tab === 'upcoming' && open ? (
-                canCustomerCancel(b, salon) ? (
-                  <Btn
-                    small
-                    variant="danger"
-                    title={t('cancel')}
-                    onPress={() =>
-                      confirmAction(t('cancel'), t('cancelConfirm'), t('yes'), t('no'), () =>
-                        setBookingStatus(b.id, 'cancelled', 'customer'),
-                      )
-                    }
-                  />
-                ) : (
-                  <P muted>{t('cancelTooLate')}</P>
-                )
-              ) : salon ? (
-                <>
-                  <Btn small variant="outline" title={t('rebook')} onPress={() => router.push(`/s/${salon.code}`)} />
-                  {b.status !== 'completed' ? null : review ? (
-                    <Stars value={review.rating} />
+      <View>
+        {list.length ? (
+          list.map((b) => {
+            const salon = app.salons.find((s) => s.id === b.salonId);
+            const review = app.reviews.find((r) => r.bookingId === b.id);
+            return (
+              <BookingCard key={b.id} booking={b} title={salon?.name ?? ''} currency={salon?.currency ?? ''}>
+                {tab === 'upcoming' ? (
+                  canCustomerCancel(b, salon) ? (
+                    <Btn small variant="danger" title={t('cancel')} onPress={() => confirmAction(t('cancel'), t('cancelConfirm'), t('yes'), t('no'), () => setBookingStatus(b.id, 'cancelled', 'customer'))} />
                   ) : (
-                    <Btn small variant="accent" icon="star" title={t('rateVisit')} onPress={() => router.push(`/review/${b.id}`)} />
-                  )}
-                </>
-              ) : null}
-            </BookingCard>
-          );
-        })
-      ) : (
-        <Empty icon="calendar-outline" text={t('noBookings')} />
-      )}
+                    <Txt size={14} color={colors.muted}>{t('cancelTooLate')}</Txt>
+                  )
+                ) : salon ? (
+                  <>
+                    <Btn small variant="outline" title={t('rebook')} onPress={() => router.push(`/s/${salon.code}`)} />
+                    {b.status !== 'completed' ? null : review ? (
+                      <Stars value={review.rating} />
+                    ) : (
+                      <Btn small variant="outline" title={t('rateVisit')} onPress={() => router.push(`/review/${b.id}`)} />
+                    )}
+                  </>
+                ) : null}
+              </BookingCard>
+            );
+          })
+        ) : (
+          <Empty text={t('noBookings')} />
+        )}
+      </View>
     </Screen>
   );
 }
