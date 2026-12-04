@@ -22,6 +22,10 @@ function randomCode(): string {
   return s;
 }
 
+const PLATFORM_DEFAULTS: AppState['platform'] = {
+  monthlyFee: 30, currency: 'USD', adminPin: '0000', graceDays: 5, trialDays: 14, supportPhone: '', payInfo: '',
+};
+
 function seed(lang: Lang): AppState {
   const L = (ar: string, en: string) => (lang === 'ar' ? ar : en);
   const today = todayStr();
@@ -41,6 +45,14 @@ function seed(lang: Lang): AppState {
       address: L('الجميرا، دبي', 'Jumeirah, Dubai'),
       phone: '+971500000002', ownerPhone: '0500000002', ownerPin: '1234', paidUntil: addDays(today, 4),
     },
+    {
+      ...base, id: 's3', code: 'ELITE7', type: 'men', currency: 'JOD', color: '#2F4858',
+      name: L('صالون النخبة', 'Elite Barbers'),
+      description: L('حلاقة سريعة بدون انتظار.', 'Quick cuts with no waiting.'),
+      address: L('شارع مكة، عمّان', 'Mecca Street, Amman'),
+      phone: '+962790000003', ownerPhone: '0790000003', ownerPin: '1234', paidUntil: addDays(today, -2),
+      renewRequest: { date: today, months: 3 },
+    },
   ];
   const svc = (id: string, salonId: string, name: string, price: number, duration: number): Service => ({
     id, salonId, name, price, duration, active: true,
@@ -54,12 +66,15 @@ function seed(lang: Lang): AppState {
     svc('v6', 's2', L('صبغة شعر', 'Hair color'), 300, 120),
     svc('v7', 's2', L('مكياج سهرة', 'Evening makeup'), 350, 90),
     svc('v8', 's2', L('مانيكير وباديكير', 'Manicure & pedicure'), 150, 60),
+    svc('v9', 's3', L('قص شعر', 'Haircut'), 5, 30),
+    svc('v10', 's3', L('حلاقة ذقن', 'Shave'), 3, 30),
   ];
   const staff: Staff[] = [
     { id: 'm1', salonId: 's1', name: L('أحمد', 'Ahmed'), serviceIds: ['v1', 'v2', 'v3', 'v4'], active: true },
     { id: 'm2', salonId: 's1', name: L('خالد', 'Khaled'), serviceIds: ['v1', 'v2', 'v3'], active: true },
     { id: 'm3', salonId: 's2', name: L('سارة', 'Sara'), serviceIds: ['v5', 'v6', 'v7'], active: true },
     { id: 'm4', salonId: 's2', name: L('نور', 'Nour'), serviceIds: ['v5', 'v8'], active: true },
+    { id: 'm5', salonId: 's3', name: L('رامي', 'Rami'), serviceIds: ['v9', 'v10'], active: true },
   ];
   const review = (id: string, salonId: string, customerName: string, rating: number, comment: string, daysAgo: number): Review => ({
     id, salonId, bookingId: `seed-${id}`, customerName, rating, comment, createdAt: addDays(today, -daysAgo),
@@ -78,7 +93,10 @@ function seed(lang: Lang): AppState {
   return {
     ready: true, lang, salons, services, staff, bookings: [], payments: [],
     reviews, offers, messages: [], favorites: [],
-    platform: { monthlyFee: 30, currency: 'USD', adminPin: '0000' },
+    platform: {
+      ...PLATFORM_DEFAULTS,
+      payInfo: L('حوّل المبلغ عبر كليك أو تحويل بنكي، ثم أبلغ الإدارة.', 'Send the amount by bank transfer, then tell the admin.'),
+    },
     session: { role: 'customer' },
     profile: { id: uid(), name: '', phone: '' },
     recentCodes: [],
@@ -116,7 +134,12 @@ export async function hydrate() {
     const raw = await AsyncStorage.getItem(KEY);
     if (raw) {
       // Defaults first, so data saved by an older version gains the newer collections.
-      set({ reviews: [], offers: [], messages: [], favorites: [], ...JSON.parse(raw), ready: true });
+      const saved = JSON.parse(raw);
+      set({
+        reviews: [], offers: [], messages: [], favorites: [], ...saved,
+        platform: { ...PLATFORM_DEFAULTS, ...saved.platform },
+        ready: true,
+      });
       return;
     }
   } catch {
@@ -178,7 +201,8 @@ export function saveSalon(
   const today = todayStr();
   const salon: Salon = {
     ...clean, id: uid(), description: '', address: '', phone: '', hours: defaultHours(),
-    cancelHours: 2, slotStep: 30, suspended: false, paidUntil: addMonths(today, 1), createdAt: today,
+    cancelHours: 2, slotStep: 30, suspended: false, trial: true,
+    paidUntil: addDays(today, state.platform.trialDays), createdAt: today,
   };
   set({ salons: [...state.salons, salon] });
   return { id: salon.id };
@@ -201,21 +225,37 @@ export function deleteSalon(id: string) {
   });
 }
 
-/** Records one monthly payment and extends the subscription by a month. */
-export function recordPayment(salonId: string) {
+/**
+ * Records a payment for `months` and extends the subscription. A salon that is
+ * still within its grace period renews from the day it expired, so grace days
+ * are not free; one that lapsed longer ago starts again from today.
+ */
+export function recordPayment(salonId: string, months = 1) {
   const salon = state.salons.find((s) => s.id === salonId);
   if (!salon) return;
   const today = todayStr();
-  const from = salon.paidUntil > today ? salon.paidUntil : today;
-  const paidUntil = addMonths(from, 1);
+  const from = addDays(salon.paidUntil, state.platform.graceDays) >= today ? salon.paidUntil : today;
+  const paidUntil = addMonths(from, months);
   set({
-    salons: state.salons.map((s) => (s.id === salonId ? { ...s, paidUntil } : s)),
+    salons: state.salons.map((s) => (s.id === salonId ? { ...s, paidUntil, trial: false, renewRequest: undefined } : s)),
     payments: [
-      { id: uid(), salonId, amount: state.platform.monthlyFee, currency: state.platform.currency, date: today, paidUntil },
+      { id: uid(), salonId, amount: state.platform.monthlyFee * months, currency: state.platform.currency, date: today, paidUntil, months },
       ...state.payments,
     ],
   });
 }
+
+/** Free extension by the admin; no payment is recorded. */
+export function extendSubscription(salonId: string, days: number) {
+  const salon = state.salons.find((s) => s.id === salonId);
+  if (!salon) return;
+  const today = todayStr();
+  updateSalon(salonId, { paidUntil: addDays(salon.paidUntil > today ? salon.paidUntil : today, days) });
+}
+
+/** The owner reports that they have paid; the admin confirms by recording the payment. */
+export const requestRenewal = (salonId: string, months: number) =>
+  updateSalon(salonId, { renewRequest: { date: todayStr(), months } });
 
 export const setPlatform = (patch: Partial<AppState['platform']>) =>
   set({ platform: { ...state.platform, ...patch } });
@@ -264,7 +304,7 @@ export type BookingError = 'inactive' | 'slotTaken' | 'invalid';
 export function createBooking(req: BookingRequest): Booking | BookingError {
   const salon = state.salons.find((s) => s.id === req.salonId);
   if (!salon) return 'invalid';
-  if (!isSalonActive(salon, todayStr())) return 'inactive';
+  if (!isSalonActive(salon, todayStr(), state.platform.graceDays)) return 'inactive';
   const items = req.serviceIds
     .map((id) => state.services.find((s) => s.id === id && s.salonId === salon.id && s.active))
     .filter((s): s is Service => !!s)

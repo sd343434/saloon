@@ -1,9 +1,11 @@
 import { Redirect, Stack, router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { CurrencyPicker } from '@/components/salon';
+import { Ionicons } from '@expo/vector-icons';
 import { Btn, Chip, Field, Row, Screen, Txt } from '@/components/ui';
+import { SALON_COLORS, salonColor } from '@/lib/subscription';
 import { useT } from '@/lib/i18n';
 import { useOwnerSalon } from '@/lib/owner';
 import { updateSalon } from '@/lib/store';
@@ -14,6 +16,8 @@ export default function OwnerDetails() {
   const { salon } = useOwnerSalon();
   const { t } = useT();
   const [name, setName] = useState(salon?.name ?? '');
+  const [description, setDescription] = useState(salon?.description ?? '');
+  const [color, setColor] = useState(salon ? salonColor(salon) : SALON_COLORS[0]);
   const [address, setAddress] = useState(salon?.address ?? '');
   const [phone, setPhone] = useState(salon?.phone ?? '');
   const [mapUrl, setMapUrl] = useState(salon?.mapUrl ?? '');
@@ -26,6 +30,8 @@ export default function OwnerDetails() {
     const hours = Number(cancelHours);
     updateSalon(salon.id, {
       name: name.trim() || salon.name,
+      description: description.trim(),
+      color,
       address: address.trim(),
       phone: phone.trim(),
       mapUrl: mapUrl.trim(),
@@ -45,6 +51,23 @@ export default function OwnerDetails() {
         <Row>
           {(['men', 'women'] as SalonType[]).map((ty) => (
             <Chip key={ty} label={t(ty)} selected={type === ty} onPress={() => setType(ty)} />
+          ))}
+        </Row>
+      </View>
+      <Field label={t('salonDescription')} hint={t('salonDescriptionHint')} value={description} onChangeText={setDescription} multiline />
+      <View style={{ gap: 8 }}>
+        <Txt weight="medium" size={14} color={colors.muted}>{t('salonColor')}</Txt>
+        <Row>
+          {SALON_COLORS.map((c) => (
+            <Pressable
+              key={c}
+              accessibilityRole="button"
+              accessibilityLabel={c}
+              accessibilityState={{ selected: color === c }}
+              onPress={() => setColor(c)}
+              style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c, alignItems: 'center', justifyContent: 'center' }}>
+              {color === c ? <Ionicons name="checkmark" size={20} color="#fff" /> : null}
+            </Pressable>
           ))}
         </Row>
       </View>

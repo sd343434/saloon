@@ -2,10 +2,12 @@ import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { CurrencyPicker, SubscriptionBadge } from '@/components/salon';
+import { CurrencyPicker, SubscriptionCard, usePlanLabel } from '@/components/salon';
 import { Banner, Btn, Card, Chip, Field, H, P, Row, Screen, Txt, confirmAction } from '@/components/ui';
 import { useT } from '@/lib/i18n';
-import { deleteSalon, recordPayment, saveSalon, updateSalon, useApp } from '@/lib/store';
+import { whatsappTo } from '@/lib/share';
+import { deleteSalon, extendSubscription, recordPayment, saveSalon, updateSalon, useApp } from '@/lib/store';
+import { PLAN_MONTHS } from '@/lib/subscription';
 import { colors } from '@/lib/theme';
 import type { SalonType } from '@/lib/types';
 
@@ -22,6 +24,8 @@ export default function AdminSalon() {
   const [ownerPin, setOwnerPin] = useState(salon?.ownerPin ?? '');
   const [currency, setCurrency] = useState(salon?.currency ?? app.platform.currency);
   const [error, setError] = useState<'required' | 'codeTaken' | 'phoneTaken' | null>(null);
+  const plan = usePlanLabel();
+  const [months, setMonths] = useState<number>(salon?.renewRequest?.months ?? 1);
   const [note, setNote] = useState<'saved' | 'paymentRecorded' | null>(null);
   if (app.session.role !== 'admin') return <Redirect href="/login" />;
 
@@ -46,25 +50,36 @@ export default function AdminSalon() {
       <Stack.Screen options={{ title: t(salon ? 'editSalon' : 'addSalon') }} />
 
       {salon ? (
-        <Card>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Txt weight="bold">{t('subscription')}</Txt>
-            <SubscriptionBadge salon={salon} />
+        <>
+          <SubscriptionCard salon={salon} />
+          {salon.renewRequest ? (
+            <Banner tone="warning" text={`${t('renewRequested', { plan: plan(salon.renewRequest.months) })} · ${T.dateFull(salon.renewRequest.date)}`} />
+          ) : null}
+          <Row style={{ flexWrap: 'wrap', gap: 8 }}>
+            {PLAN_MONTHS.map((m) => (
+              <Chip key={m} label={plan(m)} selected={months === m} onPress={() => setMonths(m)} />
+            ))}
           </Row>
-          <P muted>{t('paidUntil', { date: T.dateFull(salon.paidUntil) })}</P>
           <Btn
-            title={t('recordPayment', { amount: T.money(app.platform.monthlyFee, app.platform.currency) })}
+            title={t('recordPaymentFor', { plan: plan(months), amount: T.money(app.platform.monthlyFee * months, app.platform.currency) })}
             onPress={() => {
-              recordPayment(salon.id);
+              recordPayment(salon.id, months);
               flash('paymentRecorded');
             }}
+          />
+          <Btn variant="outline" title={t('extendDays', { n: 7 })} onPress={() => extendSubscription(salon.id, 7)} />
+          <Btn
+            variant="outline"
+            icon="logo-whatsapp"
+            title={t('remindOwner')}
+            onPress={() => whatsappTo(salon.ownerPhone, t('remindMsg', { name: salon.name, date: T.dateFull(salon.paidUntil) }))}
           />
           <Btn
             title={t(salon.suspended ? 'resume' : 'suspend')}
             variant={salon.suspended ? 'outline' : 'danger'}
             onPress={() => updateSalon(salon.id, { suspended: !salon.suspended })}
           />
-        </Card>
+        </>
       ) : null}
       {note ? <Banner tone="success" text={t(note)} /> : null}
 
@@ -91,7 +106,7 @@ export default function AdminSalon() {
             <Card style={{ gap: 6 }}>
               {payments.map((p) => (
                 <Row key={p.id} style={{ justifyContent: 'space-between' }}>
-                  <P>{T.dateFull(p.date)}</P>
+                  <P>{`${T.dateFull(p.date)} · ${plan(p.months ?? 1)}`}</P>
                   <Txt weight="bold">{T.money(p.amount, p.currency)}</Txt>
                 </Row>
               ))}

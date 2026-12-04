@@ -1,24 +1,77 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Badge, Btn, Chip, Row, Txt } from './ui';
+import { Badge, Btn, Chip, Row, Txt, type Tone } from './ui';
 import { CURRENCIES, currencyName } from '@/lib/currencies';
-import { daysBetween, todayStr } from '@/lib/dates';
-import { useT } from '@/lib/i18n';
+import { todayStr } from '@/lib/dates';
+import { useT, type TKey } from '@/lib/i18n';
+import { useApp } from '@/lib/store';
+import { subInfo, type SubInfo, type SubState } from '@/lib/subscription';
 import { colors } from '@/lib/theme';
 import type { Salon } from '@/lib/types';
 
-/** Days before expiry at which a subscription counts as "expiring soon". */
-export const EXPIRY_WARNING_DAYS = 7;
+const TONE: Record<SubState, Tone> = { trial: 'success', active: 'success', expiring: 'warning', grace: 'danger', expired: 'danger', suspended: 'danger' };
+const TINT: Record<Tone, string> = { success: '#EAF6F0', warning: '#FFF4E0', danger: '#FDECEF', muted: colors.field };
+const TONE_COLOR: Record<Tone, string> = { success: colors.success, warning: colors.warning, danger: colors.danger, muted: colors.muted };
+
+export function useSub(salon: Salon) {
+  const { platform } = useApp();
+  return subInfo(salon, platform, todayStr());
+}
+
+function useSubLabel(info: SubInfo) {
+  const { t } = useT();
+  return {
+    trial: t('subTrial'),
+    active: t('subActive'),
+    expiring: info.daysLeft > 0 ? t('expiringSoon', { n: info.daysLeft }) : t('lastDayToday'),
+    grace: t('subGrace'),
+    expired: t('expired'),
+    suspended: t('suspended'),
+  }[info.state];
+}
 
 export function SubscriptionBadge({ salon }: { salon: Salon }) {
+  const info = useSub(salon);
+  return <Badge label={useSubLabel(info)} tone={TONE[info.state]} />;
+}
+
+export function usePlanLabel() {
   const { t } = useT();
-  const left = daysBetween(todayStr(), salon.paidUntil);
-  if (salon.suspended) return <Badge label={t('suspended')} tone="danger" />;
-  if (left < 0) return <Badge label={t('expired')} tone="danger" />;
-  if (left <= EXPIRY_WARNING_DAYS) return <Badge label={t('expiringSoon', { n: left })} tone="warning" />;
-  return <Badge label={t('subActive')} tone="success" />;
+  return (months: number) => t(`plan${months}` as TKey);
+}
+
+/** The subscription at a glance: state, time left and a bar that empties as it runs out. */
+export function SubscriptionCard({ salon, children }: { salon: Salon; children?: ReactNode }) {
+  const T = useT();
+  const { t } = T;
+  const { platform } = useApp();
+  const info = useSub(salon);
+  const label = useSubLabel(info);
+  const tone = TONE[info.state];
+  const stopped = info.state === 'expired' || info.state === 'suspended';
+  const headline = stopped
+    ? t('subStopped')
+    : info.state === 'grace'
+      ? info.graceLeft > 0 ? t('graceLeft', { n: info.graceLeft }) : t('graceLastDay')
+      : info.daysLeft > 0 ? t('daysLeft', { n: info.daysLeft }) : t('lastDayToday');
+  const line = info.state === 'grace' ? t('stopsOn', { date: T.dateFull(info.lastDay) }) : t('paidUntil', { date: T.dateFull(salon.paidUntil) });
+  const fill = stopped ? 0 : info.state === 'grace' ? info.graceLeft / Math.max(1, platform.graceDays) : Math.min(1, info.daysLeft / 30);
+  return (
+    <View style={{ backgroundColor: TINT[tone], borderRadius: 20, padding: 18, gap: 8 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Txt weight="bold" size={14} color={TONE_COLOR[tone]}>{info.state === 'expiring' ? t('subActive') : label}</Txt>
+        <Txt size={14} color={colors.muted}>{t('subscription')}</Txt>
+      </Row>
+      <Txt weight="black" size={26}>{headline}</Txt>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+        <View style={{ width: `${Math.round(Math.max(0, fill) * 100)}%`, height: 8, borderRadius: 4, backgroundColor: TONE_COLOR[tone] }} />
+      </View>
+      <Txt size={14} color={colors.muted}>{line}</Txt>
+      {children}
+    </View>
+  );
 }
 
 export function Stars({ value, size = 16, onChange }: { value: number; size?: number; onChange?: (n: number) => void }) {

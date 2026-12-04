@@ -31,7 +31,7 @@ export default function Book() {
   const picked = (ids ?? '').split(',').filter(Boolean);
   const chosen = app.services.filter((s) => s.salonId === salon?.id && s.active && picked.includes(s.id));
 
-  if (!salon || !isSalonActive(salon, today) || !chosen.length) {
+  if (!salon || !isSalonActive(salon, today, app.platform.graceDays) || !chosen.length) {
     return (
       <Screen>
         <Stack.Screen options={{ title: t('pickTime') }} />

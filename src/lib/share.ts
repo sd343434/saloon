@@ -21,6 +21,8 @@ const digits = (phone: string) => phone.replace(/[^\d]/g, '');
 
 export const callSalon = (salon: Salon) => Linking.openURL(`tel:${salon.phone.replace(/\s/g, '')}`);
 export const whatsappSalon = (salon: Salon) => Linking.openURL(`https://wa.me/${digits(salon.phone)}`);
+export const whatsappTo = (phone: string, text: string) =>
+  Linking.openURL(`https://wa.me/${digits(phone)}?text=${encodeURIComponent(text)}`);
 export function mapSalon(salon: Salon) {
   const custom = salon.mapUrl?.trim() ?? '';
   const query = encodeURIComponent(`${salon.name} ${salon.address}`);

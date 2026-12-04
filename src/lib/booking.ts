@@ -1,8 +1,9 @@
 import type { AppState, Booking, Offer, Salon, Staff } from './types';
-import { nowMinutes, weekdayOf } from './dates';
+import { addDays, nowMinutes, weekdayOf } from './dates';
 
-export function isSalonActive(salon: Salon, today: string): boolean {
-  return !salon.suspended && salon.paidUntil >= today;
+/** A salon takes bookings while paid, and for `graceDays` after the paid period ends. */
+export function isSalonActive(salon: Salon, today: string, graceDays = 0): boolean {
+  return !salon.suspended && addDays(salon.paidUntil, graceDays) >= today;
 }
 
 /** Active staff who can perform every selected service. */

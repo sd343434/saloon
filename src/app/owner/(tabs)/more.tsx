@@ -24,7 +24,7 @@ export default function OwnerMore() {
         <ListRow title={t('messages')} subtitle={unread ? t('newMessages', { n: unread }) : undefined} onPress={() => router.push('/owner/chats')} />
         <ListRow title={t('offers')} onPress={() => router.push('/owner/offers')} />
         <ListRow title={t('salonInfo')} onPress={() => router.push('/owner/details')} />
-        <ListRow title={t('subscription')} subtitle={t('paidUntil', { date: T.dateFull(salon.paidUntil) })} trailing={<SubscriptionBadge salon={salon} />} last />
+        <ListRow title={t('subscription')} subtitle={t('paidUntil', { date: T.dateFull(salon.paidUntil) })} trailing={<SubscriptionBadge salon={salon} />} onPress={() => router.push('/owner/subscription')} last />
       </View>
       <Btn
         title={t('logout')}

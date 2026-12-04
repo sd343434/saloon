@@ -27,6 +27,12 @@ export type Salon = {
   suspended: boolean;
   /** Subscription is valid through this date (YYYY-MM-DD). */
   paidUntil: string;
+  /** Still on the free trial: no payment has been recorded yet. */
+  trial?: boolean;
+  /** The owner says they have paid and is waiting for the admin to confirm. */
+  renewRequest?: { date: string; months: number };
+  /** Header colour of the public salon page. */
+  color?: string;
   createdAt: string;
 };
 
@@ -77,6 +83,7 @@ export type Payment = {
   currency: string;
   date: string;
   paidUntil: string;
+  months?: number;
 };
 
 export type Review = {
@@ -123,7 +130,19 @@ export type AppState = {
   messages: Message[];
   /** Salon codes the customer marked as favourite. */
   favorites: string[];
-  platform: { monthlyFee: number; currency: string; adminPin: string };
+  platform: {
+    monthlyFee: number;
+    currency: string;
+    adminPin: string;
+    /** Days a salon keeps taking bookings after its paid period ends. */
+    graceDays: number;
+    /** Free days given to a newly added salon. */
+    trialDays: number;
+    /** WhatsApp number owners contact to renew. */
+    supportPhone: string;
+    /** Payment instructions shown to owners. */
+    payInfo: string;
+  };
   session: { role: Role; salonId?: string };
   profile: { id: string; name: string; phone: string };
   recentCodes: string[];
